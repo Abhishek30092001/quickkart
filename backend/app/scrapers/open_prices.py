@@ -14,6 +14,18 @@ SITE = "https://prices.openfoodfacts.org/products/"
 APPS = {"blinkit": "blinkit", "grofers": "blinkit", "zepto": "zepto", "instamart": "instamart",
         "swiggy": "instamart", "bigbasket": "bigbasket"}
 
+# OpenStreetMap spells one city several ways
+CITY_ALIASES = {"bangalore": "Bengaluru", "gurgaon": "Gurugram", "new delhi": "Delhi", "नई दिल्ली": "Delhi",
+                "zone 12 alandur": "Chennai", "chennai corporation": "Chennai", "pune city": "Pune",
+                "pimpri-chinchwad": "Pune", "wagholi": "Pune", "katraj": "Pune", "dhayari": "Pune",
+                "mumbai city": "Mumbai", "mumbai suburban": "Mumbai",
+                "guntur municipal corporation": "Guntur", "nagpur city": "Nagpur"}
+
+
+def city_name(raw: str | None) -> str:
+    raw = (raw or "").strip()
+    return CITY_ALIASES.get(raw.lower(), raw)[:120]
+
 
 def parse_observation(rec: dict) -> dict | None:
     """One API record -> columns of ObservedPrice, or None if it is not a usable product price."""
@@ -21,6 +33,8 @@ def parse_observation(rec: dict) -> dict | None:
     code, title = rec.get("product_code"), (product.get("product_name") or "").strip()
     if not code or not title or rec.get("duplicate_of") or rec.get("currency") != "INR":
         return None
+    if (loc.get("osm_address_country") or "India") not in ("India", "भारत"):
+        return None                                            # a rupee price recorded abroad is a data error
     price = Decimal(str(rec["price"]))
     if price <= 0:
         return None
@@ -33,7 +47,8 @@ def parse_observation(rec: dict) -> dict | None:
     return {"id": int(rec["id"]), "product_code": str(code)[:64], "title": title[:255],
             "brand": (product.get("brands") or "").split(",")[0].strip()[:120], "quantity": str(quantity)[:40],
             "image_url": image[:500] if image.startswith("https://") else "", "platform": platform,
-            "store": seller[:200], "city": (loc.get("osm_address_city") or "")[:120], "price": price,
+            "store": seller[:200], "city": city_name(loc.get("osm_address_city")),
+            "lat": loc.get("osm_lat"), "lon": loc.get("osm_lon"), "price": price,
             "mrp": Decimal(str(full)) if full and Decimal(str(full)) > price else None,
             "observed_on": date.fromisoformat(rec["date"]), "source_url": (SITE + str(code))[:300]}
 

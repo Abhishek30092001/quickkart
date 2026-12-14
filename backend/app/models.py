@@ -11,7 +11,7 @@ Money uses Numeric(12,2) (exact decimals) – never float.
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import (Boolean, Date, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text,
+from sqlalchemy import (Boolean, Date, DateTime, Enum, Float, ForeignKey, Integer, Numeric, String, Text,
                         UniqueConstraint, Index)
 from sqlalchemy.types import TypeDecorator
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -254,7 +254,9 @@ class ObservedPrice(Base):
     image_url: Mapped[str] = mapped_column(String(500), default="")
     platform: Mapped[str] = mapped_column(String(30), index=True)                 # blinkit | zepto | ... | store
     store: Mapped[str] = mapped_column(String(200), default="")
-    city: Mapped[str] = mapped_column(String(120), default="")
+    city: Mapped[str] = mapped_column(String(120), default="", index=True)
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lon: Mapped[float | None] = mapped_column(Float, nullable=True)
     price: Mapped[Decimal] = mapped_column(Money)
     mrp: Mapped[Decimal | None] = mapped_column(Money, nullable=True)
     observed_on: Mapped[date] = mapped_column(Date)

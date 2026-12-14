@@ -39,6 +39,7 @@ export default function AppProvider({ children }) {
   const [user, setUser] = useState(null);
   const [cart, setCart] = useState([]);
   const [theme, setTheme] = useState('light');
+  const [city, setCityState] = useState('');
   const [toastState, setToast] = useState({ msg: '', bad: false, show: false });
   const timer = useRef(null);
   useTilt();
@@ -55,6 +56,7 @@ export default function AppProvider({ children }) {
     const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
     setUser(localStorage.getItem('token') ? read('user', null) : null);
     setCart(read('cart', []));
+    setCityState(localStorage.getItem('city') || '');
     setTheme(document.documentElement.dataset.theme || 'light');
     setReady(true);
     const expired = () => { logout(); toast('Session expired – sign in again', true); };
@@ -64,6 +66,7 @@ export default function AppProvider({ children }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ready) localStorage.setItem('cart', JSON.stringify(cart)); }, [cart, ready]);
 
+  const setCity = value => { localStorage.setItem('city', value); setCityState(value); };
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
@@ -78,7 +81,7 @@ export default function AppProvider({ children }) {
   };
 
   return (
-    <Ctx.Provider value={{ ready, user, login, logout, cart, setCart, addToCart, theme, toggleTheme, toast }}>
+    <Ctx.Provider value={{ ready, user, login, logout, cart, setCart, addToCart, theme, toggleTheme, toast, city, setCity }}>
       {children}
       <div id="toast" role="status" className={`${toastState.show ? 'show' : ''} ${toastState.bad ? 'bad' : ''}`}>{toastState.msg}</div>
     </Ctx.Provider>

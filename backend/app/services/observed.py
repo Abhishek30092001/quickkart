@@ -2,7 +2,7 @@
 import logging
 from datetime import timedelta
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..models import IngestRun, ObservedPrice, utcnow
@@ -43,12 +43,24 @@ def _price(o: ObservedPrice) -> dict:
             "mrp": float(o.mrp) if o.mrp else None, "observed_on": o.observed_on.isoformat()}
 
 
-def listing(db: Session, q: str = "", platform: str = "", limit: int = 24, offset: int = 0) -> dict:
+def locations(db: Session) -> list[dict]:
+    """Cities that have data, busiest first, with the average position of their stores (for "near me")."""
+    o = ObservedPrice
+    rows = db.execute(select(o.city, func.count(), func.count(o.product_code.distinct()), func.avg(o.lat), func.avg(o.lon))
+                      .where(o.city != "").group_by(o.city).order_by(func.count().desc(), o.city))
+    return [{"city": c, "observations": n, "products": p,
+             "lat": round(float(lat), 4) if lat is not None else None,
+             "lon": round(float(lon), 4) if lon is not None else None} for c, n, p, lat, lon in rows]
+
+
+def listing(db: Session, q: str = "", platform: str = "", limit: int = 24, offset: int = 0, city: str = "") -> dict:
     """Products (grouped by barcode) with the latest price seen at each seller."""
     stmt = select(ObservedPrice).order_by(ObservedPrice.observed_on.desc(), ObservedPrice.id.desc())
     if q:
         stmt = stmt.where(or_(ObservedPrice.title.icontains(q, autoescape=True),
                               ObservedPrice.brand.icontains(q, autoescape=True)))
+    if city:
+        stmt = stmt.where(ObservedPrice.city == city)
     groups: dict[str, list[ObservedPrice]] = {}
     for row in db.scalars(stmt):
         groups.setdefault(row.product_code, []).append(row)

@@ -1,5 +1,7 @@
 'use client';
 import { useState } from 'react';
+import { useApp } from '@/components/AppProvider';
+import LocationPicker, { useLocations } from '@/components/LocationPicker';
 import { PlatformLogo, ProductImage } from '@/components/ui';
 import { api, inr } from '@/lib/api';
 import { useLoad } from '@/lib/hooks';
@@ -15,7 +17,9 @@ export default function RealPrices() {
   const [q, setQ] = useState('');
   const [platform, setPlatform] = useState('');
   const [limit, setLimit] = useState(PAGE);
-  const { data, error } = useLoad(() => api('/observed', { params: { q, platform, limit } }), [q, platform, limit], 250);
+  const { city, setCity } = useApp();
+  const cities = useLocations().data || [];
+  const { data, error } = useLoad(() => api('/observed', { params: { q, platform, limit, city } }), [q, platform, limit, city], 250);
   const pick = value => { setPlatform(value); setLimit(PAGE); };
 
   return (
@@ -28,12 +32,18 @@ export default function RealPrices() {
             onChange={e => { setQ(e.target.value); setLimit(PAGE); }} />
         </div>
       </section>
+      <div className="where">
+        <LocationPicker cities={cities} />
+        <div className="chips">
+          {cities.slice(0, 6).map(c => <button key={c.city} data-city={c.city} className={`chip ${city === c.city ? 'on' : ''}`} onClick={() => { setCity(city === c.city ? '' : c.city); setLimit(PAGE); }}>{c.city} <span>{c.products}</span></button>)}
+        </div>
+      </div>
       <div className="tabs plans">
         {[['', 'All'], ...Object.entries(SELLERS).filter(([k]) => k !== 'bigbasket').map(([k, v]) => [k, v[0]])].map(([k, label]) =>
           <button key={k} data-seller={k} className={platform === k ? 'on' : ''} onClick={() => pick(k)}>{label}</button>)}
       </div>
       {error && <p className="err">{error}</p>}
-      {data && <p className="mut">{data.total} products · source: <a href="https://prices.openfoodfacts.org" target="_blank" rel="noreferrer">Open Prices</a> contributors (ODbL)</p>}
+      {data && <p className="mut">{data.total} products{city ? ` recorded in ${city}` : ''} · source: <a href="https://prices.openfoodfacts.org" target="_blank" rel="noreferrer">Open Prices</a> contributors (ODbL)</p>}
       <div className="grid">
         {!data && !error && Array.from({ length: 4 }, (_, i) => <div key={i} className="skel p-s" />)}
         {data?.items.map(item => (
@@ -56,7 +66,7 @@ export default function RealPrices() {
           </div>
         ))}
       </div>
-      {data && !data.items.length && <div className="empty">{q || platform ? 'Nothing found.' : 'Real prices have not been downloaded yet. It happens shortly after the server starts.'}</div>}
+      {data && !data.items.length && <div className="empty">{q || platform || city ? 'Nothing found. Try another city or All India.' : 'Real prices have not been downloaded yet. It happens shortly after the server starts.'}</div>}
       {data && data.total > data.items.length && limit < 100 && <p><button className="ghost" id="more" onClick={() => setLimit(l => Math.min(l + PAGE, 100))}>Show more</button></p>}
       {data && data.total > 100 && limit >= 100 && <p className="mut">Showing the first 100. Search to narrow down.</p>}
     </div>
