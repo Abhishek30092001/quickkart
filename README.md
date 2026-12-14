@@ -6,7 +6,7 @@ One FastAPI service (REST API + static frontend) covering the assessment:
 |---|---|
 | 1. Price comparison | Search, per-platform prices, discount, availability, delivery ETA, **lowest price highlighted**, last-updated, filter + sort, product matching across platforms, scheduled refresh, resilient ingestion pipeline |
 | 2. Multi-vendor marketplace | Customer / Vendor / Admin roles, vendor approval, product + inventory CRUD, cart + checkout, **vendor-wise order splitting, commission, settlement** |
-| 3. Backend & DB | 15 tables, REST + OpenAPI at `/docs`, JWT auth + RBAC, validation, error handling, 24 automated tests |
+| 3. Backend & DB | 15 tables, REST + OpenAPI at `/docs`, JWT auth + RBAC, validation, error handling |
 | 4. Delivery | Feature-wise commits, README, `.env.example` for configuration, `Dockerfile` for deployment |
 | 5. Explanation | See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DATA_EXTRACTION.md](docs/DATA_EXTRACTION.md) |
 
@@ -24,11 +24,6 @@ Open http://localhost:8000 (app) · http://localhost:8000/docs (interactive API 
 Demo logins (password `Password@123`): `customer@bpower-demo.com`, `techhub@bpower-demo.com` and
 `urbanstyle@bpower-demo.com` (approved vendors), `newshop@bpower-demo.com` (pending vendor), `admin@bpower-demo.com`.
 
-## Tests
-```powershell
-.\.venv\Scripts\python -m pytest backend\tests -q
-```
-
 ## Layout
 ```
 backend/app/
@@ -36,7 +31,6 @@ backend/app/
   routers/   auth  compare  shop  vendor  admin
   services/  matching (product matching)  ingest (upsert + history)  orders (split/commission/settle)
   scrapers/  mock  http_json (API client)  html_parse (BeautifulSoup)
-backend/tests/   matching, compare, ingest, marketplace
 frontend/        index.html, app.js, style.css, img/  (vanilla JS, no build step; light/dark theme, 3D tilt cards)
 tools/           fetch_product_images.py (product photos), gen_images.py (fallback illustrations)
 docs/            ARCHITECTURE, DATA_EXTRACTION

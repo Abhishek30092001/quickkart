@@ -35,10 +35,10 @@ Price comparison
    read/update its own `vendor_orders`, so ownership checks are one `vendor_id ==` comparison. Parent status is *derived*
    from children (`derive_order_status`).
 2. **Snapshots.** `order_items` copy name + unit price; `commissions.rate` copies the vendor's rate at purchase time. Editing a
-   product or changing the commission later never rewrites history (tested).
+   product or changing the commission later never rewrites history.
 3. **Commission.** `fee = round_half_up(subtotal × rate)`, `vendor_payout = subtotal − fee`, computed per vendor order at checkout.
 4. **Settlement.** `POST /api/admin/settlements/run` stamps `settled_at` on commissions of *delivered*, unsettled vendor orders and returns per-vendor totals. Idempotent (second run returns nothing). Cancelled orders earn nothing. A real payout would call Razorpay Route / Stripe Connect here.
-5. **Checkout is one transaction.** Stock check + decrement + order + split + payment + commission commit together; any failure rolls back (tested: oversell leaves stock untouched). `SELECT … FOR UPDATE` prevents overselling under concurrency on Postgres.
+5. **Checkout is one transaction.** Stock check + decrement + order + split + payment + commission commit together; any failure rolls back. `SELECT … FOR UPDATE` prevents overselling under concurrency on Postgres.
 6. **Status machine.** `pending→confirmed→shipped→delivered`, `cancel` only before shipping; cancelling restores stock.
 7. **Auth/RBAC.** scrypt password hashes, JWT (HS256) with role claim, `require_role()` dependency; role is re-read from DB each request. Vendors must be `approved` to touch products (`approved_vendor` dependency). Other users' orders return 404, not 403, to avoid leaking existence.
 8. **Validation/errors.** Pydantic bounds on every input (price > 0, qty 1..100, email, URL scheme); uniform `422 {detail, errors:[{field,message}]}`; 409 for conflicts; DB errors → generic 500 (logged, not leaked).
@@ -56,4 +56,4 @@ PATCH /api/admin/products/{id}/active   POST /api/admin/settlements/run   POST /
 ## Known gaps / what I'd do next
 Alembic migrations · refresh tokens + password reset · real payment gateway + webhooks · server-side cart ·
 image upload (S3/Supabase Storage) · Next.js frontend + React Native app on this same API · pg_trgm search ·
-rate limiting on auth routes · pagination on vendor/admin lists · CI (pytest on push).
+rate limiting on auth routes · pagination on vendor/admin lists · automated tests + CI.

@@ -229,14 +229,17 @@ def generic(title, category):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    has_photo = lambda title: (OUT / f"{slugify(title)}.jpg").exists()
     for title, (make, accent) in SPECS.items():
+        if has_photo(title):
+            continue
         (OUT / f"{slugify(title)}.svg").write_text(frame(make(), accent), encoding="utf-8")
     # catalogue items not hand-drawn above (SVG is only used when no real photo exists – see scrapers/mock.py)
     import sys
     sys.path.insert(0, str(OUT.parents[1] / "backend"))
     from app.scrapers.catalog_data import CATALOG
     for title, category, _mrp, _q in CATALOG:
-        if title not in SPECS:
+        if title not in SPECS and not has_photo(title):
             make, accent = generic(title, category)
             (OUT / f"{slugify(title)}.svg").write_text(frame(make(), accent), encoding="utf-8")
     (OUT / "placeholder.svg").write_text(frame('<rect x="140" y="120" width="120" height="120" rx="20" fill="#cbd5e1"/>', "#94a3b8"), encoding="utf-8")
