@@ -19,6 +19,8 @@ services:
       # Creates demo accounts with a public password. Set to "0" for anything real.
       - key: SEED_DEMO_DATA
         value: "1"
+      - key: SEED_DEMO_ORDERS
+        value: "1"
       # optional AI parser: set these in the Render dashboard
       - key: LLM_API_URL
         sync: false

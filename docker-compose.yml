@@ -23,6 +23,7 @@ services:
       DATABASE_URL: postgresql://bpower:${POSTGRES_PASSWORD:-bpower-local}@db:5432/bpower
       JWT_SECRET: ${JWT_SECRET:-local-only-secret-change-before-deploying}
       SEED_DEMO_DATA: "1"
+      SEED_DEMO_ORDERS: "1"
       # read from your shell or .env; empty means the built-in parser is used
       LLM_API_URL: ${LLM_API_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}

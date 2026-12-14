@@ -7,7 +7,9 @@ A Next.js web app on a FastAPI + SQLAlchemy backend (SQLite for development, Pos
 | 1. Price comparison | Search, product images, per-platform prices, discount, availability, delivery ETA, **lowest price highlighted**, last-updated, filter + sort, product matching across platforms, scheduled refresh |
 | Real prices | Dated prices recorded by shoppers (Blinkit, Zepto, Instamart, shops) from the open Open Prices database, matched by barcode |
 | Data extraction | JSON API client, BeautifulSoup and Playwright, demonstrated against a sandbox store that ships with the app |
-| AI feature | Smart shopping list: free text → products → cheapest way to order across platforms, delivery fees included |
+| AI features | Smart shopping list (free text → cheapest basket) and a chatbot that answers from the site's data |
+| Location | Real prices by city, with "Near me" |
+| Admin dashboard | Sales chart, orders, vendors, registrations, payouts, price-source health, CSV report |
 | 2. Multi-vendor marketplace | Customer / Vendor / Admin roles, vendor approval, product + inventory CRUD, cart + checkout, **vendor-wise order splitting, commission, settlement** |
 | 3. Backend & DB | 16 tables, REST + OpenAPI at `/docs`, JWT auth + RBAC, validation, error handling |
 | 4. Delivery | `.env.example`, `Dockerfile`, `docker-compose.yml` (PostgreSQL), `render.yaml` |
@@ -48,6 +50,20 @@ kept in its own table and never mixed with the demo prices.
 These are **dated observations, not live prices**, and coverage is uneven. Turn it off by removing `open_prices`
 from `PRICE_SOURCES`.
 
+## Location
+On **Real prices**, pick a city or press **Near me**. The browser compares your position with the cities in the
+data; the position is not sent to the server. The choice is also used by the chatbot. Demo comparison prices have
+no location.
+
+## Chatbot
+The 💬 button answers questions such as `Maggi ka rate kya hai?`. It looks up matching rows in the database and
+asks the language model to answer only from them; without a model it replies from the same rows in a fixed format.
+Questions are sent to the configured AI provider.
+
+## Admin dashboard
+Sign in as `admin@bpower-demo.com`. With `SEED_DEMO_ORDERS=1` a month of sample customers and orders is created
+when the database has no orders yet; the dashboard says how many of them are samples.
+
 ## Data extraction demo
 With the app running:
 ```powershell
@@ -71,12 +87,12 @@ come from the database. If the call fails, or after 20 calls in a minute, the bu
 ```
 backend/app/
   main.py  config.py  db.py  models.py  schemas.py  security.py  deps.py  seed.py  scheduler.py
-  routers/   auth  compare  shop  vendor  admin  assistant  observed  demo_store
-  services/  matching (product matching)  ingest (upsert + history)  orders (split/commission/settle)  assistant  observed
+  routers/   auth  compare  shop  vendor  admin  assistant  chat  observed  demo_store
+  services/  matching (product matching)  ingest (upsert + history)  orders (split/commission/settle)  assistant  chat  observed  dashboard
   scrapers/  mock  http_json (API client)  html_parse (BeautifulSoup)  browser (Playwright)  open_prices
 frontend/
   app/          one folder per page: compare, list, real, shop, cart, orders, login, vendor, admin
-  components/   header, app state (auth, cart, theme), shared UI
+  components/   header, app state, chatbot, location picker, dashboard and charts, shared UI
   lib/          API client and data-loading hook
   public/       product images, web app manifest, service worker
 tools/          demo_extraction.py, fetch_product_images.py, gen_images.py

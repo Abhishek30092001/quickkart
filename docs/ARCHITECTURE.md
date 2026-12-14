@@ -54,6 +54,13 @@ Real observations (Open Prices)
    in the combination, add each used platform's delivery fee, keep the lowest total. Exact, not heuristic. LLM output
    is clamped and validated, and never supplies a price.
 
+10. **Chatbot.** Retrieval before generation: the demo catalogue, marketplace products and the matching recorded
+    prices (filtered by city) go into the system prompt, and the model is told to answer only from them. It has no
+    tools, so a prompt injection can change wording but not data. Clients cannot send `system` messages, lengths are
+    capped, and model calls are limited to 20 a minute.
+11. **Dashboard.** One endpoint returns everything, grouped by Indian calendar day, with each figure compared to
+    the period before it. Aggregation is in Python to behave the same on SQLite and PostgreSQL.
+
 ## API (full list at /docs)
 ```
 POST /api/auth/register | /register-vendor | /login      GET /api/auth/me
@@ -63,7 +70,8 @@ GET|POST /api/vendor/products   PUT|DELETE /api/vendor/products/{id}   GET /api/
 GET /api/admin/vendors  PATCH /api/admin/vendors/{id}   CRUD /api/admin/categories   GET /api/admin/products|orders
 PATCH /api/admin/products/{id}/active   DELETE /api/admin/products/{id}   POST /api/admin/settlements/run   POST /api/admin/refresh-prices   GET /api/admin/ingest-runs
 POST /api/assistant/shopping-list   POST /api/assistant/plan
-GET /api/observed                   POST /api/admin/refresh-real-prices
+GET /api/observed  /api/locations   POST /api/admin/refresh-real-prices
+POST /api/assistant/chat            GET /api/admin/dashboard | /customers | /payments
 ```
 
 ## Known gaps / what I'd do next

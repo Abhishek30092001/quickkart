@@ -22,7 +22,8 @@ What the sites themselves do not allow (checked December 2026):
 
 So real prices come from [Open Prices](https://prices.openfoodfacts.org), an open (ODbL), crowdsourced database
 with a public API, built from photos of price tags and receipts. It includes entries from Blinkit, Zepto and
-Instamart.
+Instamart. Each entry has the store's city and coordinates, which drive the location filter (city spellings are
+merged, for example Gurgaon → Gurugram).
 
 | Step | Where |
 |---|---|
@@ -64,6 +65,20 @@ end to end without touching anyone else's site.
 `tools/demo_extraction.py` runs all three against it (see the README). Which technique to choose: use a JSON API
 when there is one (stable, small, structured); parse HTML when the data is in the page source; use a browser only
 when JavaScript builds the page, since it is the slowest and most fragile.
+
+## Inspecting an API
+How to find and use the data call behind a page, on targets that allow it:
+
+1. Start the app and open `http://localhost:8000/demo-store/blinkit/app`.
+2. Press F12 → **Network** → filter **Fetch/XHR** → reload. The page is empty HTML; the products arrive in
+   `GET /demo-store/blinkit/api/products?limit=12`.
+3. In the response note the shape (`items`, `next_cursor`). Press **Load more** and see `cursor=12` added.
+4. Call it directly, following `next_cursor`, and back off on `429` using `Retry-After`: this is what
+   `HttpJsonSource` does.
+
+The same steps work on the Open Prices API (documented at `https://prices.openfoodfacts.org/api/docs`), which
+`scrapers/open_prices.py` uses. Do not do this against a site whose terms forbid it: an internal API is covered
+by the same terms as the pages.
 
 ## Product matching
 `"Amul Milk 500ml"`, `"Amul Milk (500 ml)"`, `"AMUL  Milk 500 ML"` → same item:
