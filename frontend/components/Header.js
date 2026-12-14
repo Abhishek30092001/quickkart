@@ -14,6 +14,7 @@ export default function Header() {
       <nav>
         {link('/', 'Compare')}
         {link('/list', 'Smart list')}
+        {link('/real', 'Real prices')}
         {link('/shop', 'Marketplace')}
         {(!user || user.role === 'customer') && link('/cart', <>Cart{count > 0 && <span className="pill">{count}</span>}</>)}
         {user?.role === 'customer' && link('/orders', 'My orders')}

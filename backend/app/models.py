@@ -8,10 +8,10 @@ Two bounded areas share one database:
 
 Money uses Numeric(12,2) (exact decimals) – never float.
 """
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import (Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text,
+from sqlalchemy import (Boolean, Date, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text,
                         UniqueConstraint, Index)
 from sqlalchemy.types import TypeDecorator
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -241,3 +241,21 @@ class IngestRun(Base):
     records: Mapped[int] = mapped_column(Integer, default=0)
     errors: Mapped[int] = mapped_column(Integer, default=0)
     message: Mapped[str] = mapped_column(Text, default="")
+
+
+class ObservedPrice(Base):
+    """A real price somebody recorded (Open Prices). Kept apart from product_prices so it never mixes with demo data."""
+    __tablename__ = "observed_prices"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)       # id at the source
+    product_code: Mapped[str] = mapped_column(String(64), index=True)             # barcode: same code = same product
+    title: Mapped[str] = mapped_column(String(255))
+    brand: Mapped[str] = mapped_column(String(120), default="")
+    quantity: Mapped[str] = mapped_column(String(40), default="")
+    image_url: Mapped[str] = mapped_column(String(500), default="")
+    platform: Mapped[str] = mapped_column(String(30), index=True)                 # blinkit | zepto | ... | store
+    store: Mapped[str] = mapped_column(String(200), default="")
+    city: Mapped[str] = mapped_column(String(120), default="")
+    price: Mapped[Decimal] = mapped_column(Money)
+    mrp: Mapped[Decimal | None] = mapped_column(Money, nullable=True)
+    observed_on: Mapped[date] = mapped_column(Date)
+    source_url: Mapped[str] = mapped_column(String(300), default="")

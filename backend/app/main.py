@@ -11,7 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from . import scheduler
 from .config import settings
 from .db import Base, SessionLocal, engine
-from .routers import admin, assistant, auth, compare, demo_store, shop, vendor
+from .routers import admin, assistant, auth, compare, demo_store, observed, shop, vendor
 from .seed import seed
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -44,7 +44,7 @@ async def db_handler(_: Request, exc: SQLAlchemyError):
     return JSONResponse({"detail": "Database error"}, status_code=500)
 
 
-for r in (auth.router, compare.router, assistant.router, shop.router, vendor.router, admin.router):
+for r in (auth.router, compare.router, assistant.router, observed.router, shop.router, vendor.router, admin.router):
     app.include_router(r)
 if settings.ENABLE_DEMO_STORE:
     app.include_router(demo_store.router)

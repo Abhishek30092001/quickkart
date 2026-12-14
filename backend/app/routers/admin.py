@@ -131,6 +131,11 @@ def refresh_prices():
     return scheduler.refresh_prices()
 
 
+@router.post("/refresh-real-prices")
+def refresh_real_prices():
+    return scheduler.sync_observed(force=True)
+
+
 @router.get("/ingest-runs")
 def ingest_runs(db: Session = Depends(get_db)):
     rows = db.scalars(select(IngestRun).order_by(IngestRun.id.desc()).limit(20))

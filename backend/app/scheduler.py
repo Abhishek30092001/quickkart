@@ -7,6 +7,7 @@ from .config import settings
 from .db import SessionLocal
 from .scrapers.http_json import HttpJsonSource
 from .scrapers.mock import MockSource
+from .services import observed
 from .services.ingest import run_source
 
 log = logging.getLogger("scheduler")
@@ -20,9 +21,19 @@ def build_sources():
         elif name == "feed" and settings.PRICE_FEEDS:
             sources.extend(HttpJsonSource(url, platform=platform, api_key=settings.PRICE_FEED_API_KEY, name=f"feed:{platform}")
                            for platform, url in settings.PRICE_FEEDS.items())
-        else:
+        elif name != "open_prices":            # handled by sync_observed()
             log.warning("unknown/unconfigured price source %r", name)
     return sources
+
+
+def _summary(run) -> dict:
+    return {"source": run.source, "records": run.records, "errors": run.errors, "message": run.message}
+
+
+def sync_observed(force: bool = False) -> dict | None:
+    with SessionLocal() as db:
+        run = observed.sync(db, force=force)
+        return _summary(run) if run else None
 
 
 def refresh_prices() -> list[dict]:
@@ -30,12 +41,19 @@ def refresh_prices() -> list[dict]:
     for src in build_sources():
         with SessionLocal() as db:
             run = run_source(db, src)
-            results.append({"source": run.source, "records": run.records, "errors": run.errors, "message": run.message})
+            results.append(_summary(run))
+    if "open_prices" in settings.PRICE_SOURCES and (real := sync_observed()):
+        results.append(real)
     return results
 
 
 async def loop():
     interval = settings.REFRESH_INTERVAL_MINUTES * 60
+    if "open_prices" in settings.PRICE_SOURCES:        # first download right after start, in the background
+        try:
+            log.info("real prices: %s", await asyncio.to_thread(sync_observed))
+        except Exception:  # noqa: BLE001
+            log.exception("real price sync crashed")
     while True:
         await asyncio.sleep(interval)
         try:

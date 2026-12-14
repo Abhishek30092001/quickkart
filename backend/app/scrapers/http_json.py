@@ -9,7 +9,7 @@ Demonstrates the resilience patterns the assignment asks for:
 
 Blinkit / Zepto do not publish a public pricing API. Their terms prohibit scraping and they sit behind
 bot protection which this project deliberately does NOT try to defeat. Use a partner/affiliate feed,
-a licensed data provider, or data exported by the platform, and point PRICE_FEED_URL at it.
+a licensed data provider, or data exported by the platform, and list it in PRICE_FEEDS.
 """
 import logging
 import random

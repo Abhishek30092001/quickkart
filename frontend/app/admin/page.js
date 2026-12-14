@@ -92,7 +92,8 @@ function PriceData() {
   const { data, act } = useTab('/admin/ingest-runs');
   return (
     <div className="card overflow"><p>Prices refresh on a schedule. Trigger a run now:</p>
-      <button onClick={() => act(() => api('/admin/refresh-prices', { method: 'POST' }), 'Prices refreshed')}>Refresh prices</button>
+      <button onClick={() => act(() => api('/admin/refresh-prices', { method: 'POST' }), 'Prices refreshed')}>Refresh prices</button>{' '}
+      <button className="ghost" onClick={() => act(() => api('/admin/refresh-real-prices', { method: 'POST' }), 'Real prices downloaded')}>Fetch real prices</button>
       <table><thead><tr><th>Run</th><th>Source</th><th>Started</th><th>Records</th><th>Errors</th><th>Message</th></tr></thead><tbody>
         {data?.map(r => <tr key={r.id}><td>{r.id}</td><td>{r.source}</td><td>{ago(r.started_at)}</td><td>{r.records}</td><td>{r.errors}</td><td className="mut">{r.message}</td></tr>)}
       </tbody></table>
