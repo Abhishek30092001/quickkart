@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from .. import scheduler
 from ..db import get_db
 from ..deps import require_role
-from ..models import Category, IngestRun, Order, Product, Vendor
+from ..models import Category, IngestRun, Order, OrderItem, Product, Vendor
 from ..schemas import CategoryIn, CategoryOut, OrderOut, ProductOut, VendorOut, VendorReview
 from ..services import orders as order_svc
 from .shop import order_out, product_out
@@ -100,6 +100,17 @@ def set_active(pid: int, active: bool, db: Session = Depends(get_db)):
     p.is_active = active
     db.commit()
     return product_out(p)
+
+
+@router.delete("/products/{pid}", status_code=204)
+def delete_product(pid: int, db: Session = Depends(get_db)):
+    p = db.get(Product, pid)
+    if not p:
+        raise HTTPException(404, "Product not found")
+    for item in db.scalars(select(OrderItem).where(OrderItem.product_id == pid)):
+        item.product_id = None                       # order history keeps its own name/price snapshot
+    db.delete(p)
+    db.commit()
 
 
 @router.get("/orders", response_model=list[OrderOut])

@@ -4,14 +4,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 
 from . import scheduler
 from .config import settings
 from .db import Base, SessionLocal, engine
-from .routers import admin, auth, compare, shop, vendor
+from .routers import admin, assistant, auth, compare, demo_store, shop, vendor
 from .seed import seed
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -44,8 +44,10 @@ async def db_handler(_: Request, exc: SQLAlchemyError):
     return JSONResponse({"detail": "Database error"}, status_code=500)
 
 
-for r in (auth.router, compare.router, shop.router, vendor.router, admin.router):
+for r in (auth.router, compare.router, assistant.router, shop.router, vendor.router, admin.router):
     app.include_router(r)
+if settings.ENABLE_DEMO_STORE:
+    app.include_router(demo_store.router)
 
 
 @app.get("/api/health")
@@ -58,9 +60,12 @@ def api_404(rest: str):
     raise HTTPException(404, "Unknown API route")
 
 
-app.mount("/static", StaticFiles(directory=settings.FRONTEND_DIR), name="static")
-
-
-@app.get("/", include_in_schema=False)
-def index():
-    return FileResponse(settings.FRONTEND_DIR / "index.html")
+# Product images are served directly; the UI is the Next.js static export (cd frontend && npm run build).
+app.mount("/static/img", StaticFiles(directory=settings.IMG_DIR), name="images")
+if (settings.WEB_DIR / "index.html").exists():
+    app.mount("/", StaticFiles(directory=settings.WEB_DIR, html=True), name="web")
+else:
+    @app.get("/", include_in_schema=False)
+    def not_built():
+        return HTMLResponse("<p>API is running (<a href='/docs'>/docs</a>). Build the UI: "
+                            "<code>cd frontend &amp;&amp; npm install &amp;&amp; npm run build</code>, then restart.</p>")

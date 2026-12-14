@@ -44,13 +44,15 @@ def parse_listing_html(html: str, platform: str) -> list[RawOffer]:
     if out:
         return out
     for card in soup.select("[data-product]"):          # fallback: card markup
-        price = _dec((card.select_one("[data-price]") or {}).get("data-price") if card.select_one("[data-price]") else None)
-        title = card.select_one(".title")
-        if title and price is not None:
-            mrp_el = card.select_one(".mrp")
-            img = card.select_one("img")
-            out.append(RawOffer(platform=platform, title=title.get_text(strip=True), price=price,
-                                mrp=_dec(mrp_el.get_text()) if mrp_el else None,
-                                in_stock="out-of-stock" not in card.get("class", []),
-                                image_url=img["src"] if img and img.has_attr("src") else ""))
+        price_el, title = card.select_one("[data-price]"), card.select_one(".title")
+        price = _dec(price_el["data-price"]) if price_el else None
+        if not title or price is None:
+            continue
+        mrp_el, img = card.select_one(".mrp"), card.select_one("img")
+        eta = card.get("data-eta", "")
+        out.append(RawOffer(platform=platform, title=title.get_text(strip=True), price=price,
+                            mrp=_dec(mrp_el.get_text()) if mrp_el else None,
+                            in_stock="out-of-stock" not in card.get("class", []),
+                            delivery_minutes=int(eta) if eta.isdigit() else None,
+                            image_url=img.get("src", "") if img else "", category=card.get("data-category", "")))
     return out

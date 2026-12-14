@@ -21,7 +21,7 @@ def img(title: str) -> str:
     """Real packshot (downloaded by tools/fetch_product_images.py) if present, else the generated illustration."""
     slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
     for ext in ("jpg", "png", "webp"):
-        if (settings.FRONTEND_DIR / "img" / f"{slug}.{ext}").exists():
+        if (settings.IMG_DIR / f"{slug}.{ext}").exists():
             return f"/static/img/{slug}.{ext}"
     return f"/static/img/{slug}.svg"
 

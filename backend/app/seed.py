@@ -10,8 +10,9 @@ from .scrapers.mock import MockSource
 from .security import hash_password
 from .services.ingest import run_source
 
-PLATFORMS = [("Blinkit", "blinkit", "#f8cb46", 0), ("Zepto", "zepto", "#7b2cbf", 0),
-             ("Swiggy Instamart", "instamart", "#fc8019", 0), ("BigBasket Now", "bigbasket", "#6ab04c", 0)]
+# (name, slug, colour, demo delivery fee in rupees)
+PLATFORMS = [("Blinkit", "blinkit", "#f8cb46", 25), ("Zepto", "zepto", "#7b2cbf", 30),
+             ("Swiggy Instamart", "instamart", "#fc8019", 20), ("BigBasket Now", "bigbasket", "#6ab04c", 35)]
 CATEGORIES = ["Electronics", "Fashion", "Home & Kitchen", "Books", "Grocery"]
 PW = "Password@123"
 

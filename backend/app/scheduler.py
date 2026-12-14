@@ -17,10 +17,9 @@ def build_sources():
     for name in settings.PRICE_SOURCES:
         if name == "mock":
             sources.append(MockSource(jitter=True))
-        elif name == "feed" and settings.PRICE_FEED_URL:
-            # One feed URL per platform, e.g. https://partner.example/feeds/blinkit.json
-            sources.append(HttpJsonSource(settings.PRICE_FEED_URL, platform="blinkit",
-                                          api_key=settings.PRICE_FEED_API_KEY))
+        elif name == "feed" and settings.PRICE_FEEDS:
+            sources.extend(HttpJsonSource(url, platform=platform, api_key=settings.PRICE_FEED_API_KEY, name=f"feed:{platform}")
+                           for platform, url in settings.PRICE_FEEDS.items())
         else:
             log.warning("unknown/unconfigured price source %r", name)
     return sources

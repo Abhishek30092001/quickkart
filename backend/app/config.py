@@ -8,12 +8,20 @@ ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
 
 
+def _db_url(url: str) -> str:
+    """Hosted Postgres (Render, Supabase, Heroku) hands out postgres:// URLs; point them at the psycopg 3 driver."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 def _bool(name: str, default: str = "0") -> bool:
     return os.getenv(name, default).lower() in {"1", "true", "yes"}
 
 
 class Settings:
-    DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{ROOT / 'bpower.db'}")
+    DATABASE_URL: str = _db_url(os.getenv("DATABASE_URL") or f"sqlite:///{ROOT / 'bpower.db'}")
     JWT_SECRET: str = os.getenv("JWT_SECRET", "dev-only-change-me-use-a-long-random-string")
     JWT_EXPIRE_MINUTES: int = int(os.getenv("JWT_EXPIRE_MINUTES", "720"))
     DEFAULT_COMMISSION_RATE: float = float(os.getenv("DEFAULT_COMMISSION_RATE", "0.10"))
@@ -21,11 +29,17 @@ class Settings:
     REFRESH_INTERVAL_MINUTES: int = int(os.getenv("REFRESH_INTERVAL_MINUTES", "15"))
     # Which price sources to run: comma list of "mock", "feed"
     PRICE_SOURCES: list[str] = [s.strip() for s in os.getenv("PRICE_SOURCES", "mock").split(",") if s.strip()]
-    # Permitted partner / licensed feed (JSON API). Used by the "feed" source.
-    PRICE_FEED_URL: str = os.getenv("PRICE_FEED_URL", "")
+    # Permitted partner / licensed feeds (JSON APIs) for the "feed" source: "blinkit=https://...,zepto=https://..."
+    PRICE_FEEDS: dict[str, str] = dict(p.strip().split("=", 1) for p in os.getenv("PRICE_FEEDS", "").split(",") if "=" in p)
     PRICE_FEED_API_KEY: str = os.getenv("PRICE_FEED_API_KEY", "")
     SEED_DEMO_DATA: bool = _bool("SEED_DEMO_DATA", "1")
-    FRONTEND_DIR: Path = ROOT / "frontend"
+    IMG_DIR: Path = ROOT / "frontend" / "public" / "static" / "img"
+    WEB_DIR: Path = ROOT / "frontend" / "out"          # Next.js static export (npm run build)
+    # Optional AI parser for the shopping-list assistant: any OpenAI-compatible chat-completions endpoint.
+    LLM_API_URL: str = os.getenv("LLM_API_URL", "")
+    LLM_API_KEY: str = os.getenv("LLM_API_KEY", "")
+    LLM_MODEL: str = os.getenv("LLM_MODEL", "")
+    ENABLE_DEMO_STORE: bool = _bool("ENABLE_DEMO_STORE", "1")
 
 
 settings = Settings()
