@@ -1,0 +1,31 @@
+import './globals.css';
+import AppProvider from '@/components/AppProvider';
+import Header from '@/components/Header';
+
+export const metadata = {
+  title: 'B-POWER · Compare & Shop',
+  description: 'Compare quick-commerce prices and shop from multiple vendors',
+  manifest: '/manifest.webmanifest',
+  icons: { icon: '/icon-192.png', apple: '/icon-192.png' },
+};
+export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#6366f1' };
+
+// runs before first paint so there is no light/dark flash
+const themeScript = "document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')";
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
+      <body>
+        <AppProvider>
+          <Header />
+          <main id="app">{children}</main>
+          <footer className="foot">Prices shown are demo data. Product photos © their owners via{' '}
+            <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a> contributors (CC BY-SA);
+            brand names belong to their respective owners.</footer>
+        </AppProvider>
+      </body>
+    </html>
+  );
+}

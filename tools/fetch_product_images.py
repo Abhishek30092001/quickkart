@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 from app.scrapers.catalog_data import CATALOG  # noqa: E402
 
-OUT = ROOT / "frontend" / "img"
+OUT = ROOT / "frontend" / "public" / "static" / "img"
 UA = "bpower-catalog-builder/1.0 (demo project; image fetch)"
 API = "https://world.openfoodfacts.org/cgi/search.pl"
 FIELDS = "code,product_name,brands,quantity,image_front_url,countries_tags"

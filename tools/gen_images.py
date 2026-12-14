@@ -8,7 +8,7 @@ import html
 import re
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parents[1] / "frontend" / "img"
+OUT = Path(__file__).resolve().parents[1] / "frontend" / "public" / "static" / "img"
 
 
 def slugify(title: str) -> str:
