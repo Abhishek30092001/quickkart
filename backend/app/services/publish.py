@@ -20,6 +20,20 @@ def _when(r: ObservedPrice) -> datetime:
     return datetime.combine(r.observed_on, datetime.min.time().replace(hour=12), timezone.utc)
 
 
+def _remove(db: Session, items: list[CatalogItem]) -> None:
+    if items:
+        db.execute(delete(PriceHistory).where(PriceHistory.catalog_item_id.in_([i.id for i in items])))
+        for item in items:
+            db.delete(item)                                    # cascades to its offers
+        db.flush()
+
+
+def unpublish(db: Session) -> None:
+    """Back to demo or feed data: take the recorded-price items out so the two never mix."""
+    _remove(db, list(db.scalars(select(CatalogItem).where(CatalogItem.match_key.startswith(KEY)))))
+    db.commit()
+
+
 def publish(db: Session) -> int:
     """Idempotent. Returns the number of catalogue items. Item ids stay stable between runs."""
     rows = list(db.scalars(select(ObservedPrice).order_by(ObservedPrice.observed_on.desc(), ObservedPrice.id.desc())))
@@ -38,12 +52,7 @@ def publish(db: Session) -> int:
 
     items = {i.match_key: i for i in db.scalars(select(CatalogItem))}
     stale = [i for key, i in items.items() if not key.startswith(KEY) or (rows and key[len(KEY):] not in by_code)]
-    if stale:
-        ids = [i.id for i in stale]
-        db.execute(delete(PriceHistory).where(PriceHistory.catalog_item_id.in_(ids)))
-        for item in stale:
-            db.delete(item)                                    # cascades to its offers
-        db.flush()
+    _remove(db, stale)
 
     for code, seen in by_code.items():                         # seen is newest first
         head = seen[0]

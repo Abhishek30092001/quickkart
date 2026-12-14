@@ -14,6 +14,7 @@ from .scrapers.mock import MockSource
 from .security import hash_password
 from .services.ingest import run_source
 from .services.orders import money
+from .services.publish import unpublish
 
 # (name, slug, colour, demo delivery fee in rupees)
 PLATFORMS = [("Blinkit", "blinkit", "#f8cb46", 25), ("Zepto", "zepto", "#7b2cbf", 30),
@@ -23,12 +24,18 @@ PW = "Password@123"
 
 
 def seed(db: Session) -> None:
+    demo_prices = "mock" in settings.PRICE_SOURCES
     for name, slug, color, fee in PLATFORMS:
-        if not db.scalar(select(Platform).where(Platform.slug == slug)):
+        platform = db.scalar(select(Platform).where(Platform.slug == slug))
+        if platform is None:
             db.add(Platform(name=name, slug=slug, color=color, delivery_fee=Decimal(fee)))
+        elif demo_prices:
+            platform.delivery_fee = Decimal(fee)          # real-data mode sets these to zero
     db.commit()
     from .models import CatalogItem
-    if "mock" in settings.PRICE_SOURCES and not db.scalar(select(CatalogItem).limit(1)):
+    if demo_prices:
+        unpublish(db)
+    if demo_prices and not db.scalar(select(CatalogItem).limit(1)):
         run_source(db, MockSource(jitter=False))      # exact sample prices from the brief
 
     if db.scalar(select(User).limit(1)):
