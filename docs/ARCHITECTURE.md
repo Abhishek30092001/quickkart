@@ -1,0 +1,59 @@
+# Architecture & database
+
+```
+Browser (vanilla JS SPA)  ──REST/JSON + JWT──►  FastAPI  ──SQLAlchemy──►  SQLite (dev) / PostgreSQL / Supabase
+                                                  │
+                      scheduler (asyncio) ──► PriceSource(s) ──► matching ──► upsert ──► product_prices + price_history
+```
+Layering: `routers` (HTTP, auth, validation) → `services` (business rules, transactions) → `models`. Routers never contain checkout/commission maths.
+
+## Tables
+```
+Marketplace
+ users(id, email*, name, password_hash, role[customer|vendor|admin])
+ vendors(id, user_id*→users, shop_name*, status[pending|approved|rejected], commission_rate)
+ categories(id, name*, slug*)
+ products(id, vendor_id→vendors, category_id→categories, name, description, image_url, price, is_active)
+ inventory(product_id PK→products, quantity)                 -- 1:1, separate so it can be row-locked
+ orders(id, customer_id→users, status, total, shipping_address)
+ vendor_orders(id, order_id→orders, vendor_id→vendors, status, subtotal)   -- vendor-wise split
+ order_items(id, vendor_order_id→vendor_orders, product_id→products?, product_name, unit_price, quantity)  -- price/name snapshot
+ payments(id, order_id*→orders, amount, method, status, provider_ref)
+ commissions(id, vendor_order_id*→vendor_orders, vendor_id, rate, amount, vendor_payout, settled_at)
+
+Price comparison
+ platforms(id, name*, slug*, color, delivery_fee)
+ catalog_items(id, match_key*, name, brand, size_value, size_unit, category, image_url)   -- canonical product
+ product_prices(id, catalog_item_id→, platform_id→, platform_title, price, mrp, in_stock, delivery_minutes, source_url, last_updated)  UNIQUE(item, platform)
+ price_history(id, catalog_item_id, platform_id, price, in_stock, recorded_at)  -- append on change only
+ ingest_runs(id, source, started_at, finished_at, records, errors, message)     -- pipeline audit
+```
+`*` = unique. Money = `NUMERIC(12,2)` / `Decimal`, never float.
+
+## Key design decisions (be ready to explain)
+1. **Order splitting.** Customer pays once (`orders`), fulfilment is per vendor (`vendor_orders`). A vendor can only
+   read/update its own `vendor_orders`, so ownership checks are one `vendor_id ==` comparison. Parent status is *derived*
+   from children (`derive_order_status`).
+2. **Snapshots.** `order_items` copy name + unit price; `commissions.rate` copies the vendor's rate at purchase time. Editing a
+   product or changing the commission later never rewrites history (tested).
+3. **Commission.** `fee = round_half_up(subtotal × rate)`, `vendor_payout = subtotal − fee`, computed per vendor order at checkout.
+4. **Settlement.** `POST /api/admin/settlements/run` stamps `settled_at` on commissions of *delivered*, unsettled vendor orders and returns per-vendor totals. Idempotent (second run returns nothing). Cancelled orders earn nothing. A real payout would call Razorpay Route / Stripe Connect here.
+5. **Checkout is one transaction.** Stock check + decrement + order + split + payment + commission commit together; any failure rolls back (tested: oversell leaves stock untouched). `SELECT … FOR UPDATE` prevents overselling under concurrency on Postgres.
+6. **Status machine.** `pending→confirmed→shipped→delivered`, `cancel` only before shipping; cancelling restores stock.
+7. **Auth/RBAC.** scrypt password hashes, JWT (HS256) with role claim, `require_role()` dependency; role is re-read from DB each request. Vendors must be `approved` to touch products (`approved_vendor` dependency). Other users' orders return 404, not 403, to avoid leaking existence.
+8. **Validation/errors.** Pydantic bounds on every input (price > 0, qty 1..100, email, URL scheme); uniform `422 {detail, errors:[{field,message}]}`; 409 for conflicts; DB errors → generic 500 (logged, not leaked).
+
+## API (full list at /docs)
+```
+POST /api/auth/register | /register-vendor | /login      GET /api/auth/me
+GET  /api/platforms  /compare/search  /compare/categories  /compare/items/{id}/history
+GET  /api/categories  /products  /products/{id}            POST /api/orders   GET /api/orders[/{id}]
+GET|POST /api/vendor/products   PUT|DELETE /api/vendor/products/{id}   GET /api/vendor/orders   PATCH /api/vendor/orders/{id}/status   GET /api/vendor/earnings
+GET /api/admin/vendors  PATCH /api/admin/vendors/{id}   CRUD /api/admin/categories   GET /api/admin/products|orders
+PATCH /api/admin/products/{id}/active   POST /api/admin/settlements/run   POST /api/admin/refresh-prices   GET /api/admin/ingest-runs
+```
+
+## Known gaps / what I'd do next
+Alembic migrations · refresh tokens + password reset · real payment gateway + webhooks · server-side cart ·
+image upload (S3/Supabase Storage) · Next.js frontend + React Native app on this same API · pg_trgm search ·
+rate limiting on auth routes · pagination on vendor/admin lists · CI (pytest on push).

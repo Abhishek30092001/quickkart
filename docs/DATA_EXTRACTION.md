@@ -1,0 +1,42 @@
+# Collecting Blinkit / Zepto prices – approach
+
+## Position
+Blinkit and Zepto have no public pricing API, their terms prohibit automated collection, and prices are
+**per-location** (dark-store / pincode) and change by the minute behind Cloudflare-style bot protection.
+This project **does not bypass bot protection, CAPTCHAs or ToS** – that is a legal/reliability dead end
+(IP bans, breakage every deploy, possible liability). What I would do instead, in order of preference:
+
+1. **Partner / affiliate / licensed data feed** (platform programme or a data vendor). Stable, legal, has EANs.
+2. **Merchant-side data**: sellers on those platforms export their own price lists (CSV/API) → `HttpJsonSource`.
+3. **User-contributed prices** (browser extension / app that records what the user sees on their own session).
+4. **Browser automation (Playwright) only where the site's terms/robots permit it** – e.g. a retailer who
+   allows it, or your own staging site. Low rate, identified User-Agent, no evasion.
+
+## What is implemented (`backend/app/scrapers`)
+| Skill in the brief | Where |
+|---|---|
+| requests/API + JSON parsing | `http_json.py` – `HttpJsonSource`, tolerant parser, malformed record skipped not fatal |
+| Pagination | page-number **or** cursor (`next_cursor`), stops on empty/short page, `max_pages` guard |
+| Rate limits | client-side `min_interval` between calls; honours `Retry-After` |
+| Error handling | retry + exponential backoff + jitter on 429/5xx/network; 4xx fails fast; one bad row never aborts a run; every run is audited in `ingest_runs` |
+| BeautifulSoup | `html_parse.py` – schema.org JSON-LD first (stable), card selectors as fallback |
+| Playwright | Not wired in by default. Same `PriceSource` interface: launch → `page.goto` → read network JSON/JSON-LD → yield `RawOffer`. Run only on permitted targets. |
+| Scheduled refresh | `scheduler.py` asyncio loop (`REFRESH_INTERVAL_MINUTES`), manual trigger `POST /api/admin/refresh-prices`. Swap for Celery/cron – `refresh_prices()` is the single entry point |
+| Product matching | `services/matching.py` (below) |
+| Delivery time as part of price | `product_prices.delivery_minutes` + `platforms.delivery_fee`; API returns `landed_price`, `fastest_platform`; sort by `fastest` |
+| Price changes | `product_prices` = latest row; `price_history` appended **only on change** |
+
+## Product matching
+`"Amul Milk 500ml"`, `"Amul Milk (500 ml)"`, `"AMUL  Milk 500 ML"` → same item:
+1. Parse size → base units (`1 kg`=1000 g, `0.5 kg` = `500g`, `2 x 250 ml` = 500 ml).
+2. Brand = known-brand prefix (or first word). Remaining words → lower-cased, sorted tokens, noise removed.
+3. Exact signature hit → same `catalog_item`. Else same brand **and** same size + fuzzy token similarity ≥ 0.8
+   (Jaccard / subset / SequenceMatcher) → e.g. `Aashirvaad Atta 5kg` ≈ `Aashirvaad Whole Wheat Atta 5 kg`.
+4. Different size ⇒ never matched (`Tata Salt 500g` ≠ `1kg`).
+
+Limits & next steps: wrong merges are possible for same-brand same-size variants ("Gold" vs "Taaza" milk).
+Production: match on **EAN/barcode first**, keep a confidence score, queue low-confidence matches for review.
+
+## Operating it in production
+Per-pincode pricing (add `location_id` to `product_prices`), per-source circuit breaker + alert when
+`errors/records` spikes, staleness badge when `last_updated` > N min, cache hot searches, Postgres `pg_trgm` for search.
