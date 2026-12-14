@@ -73,7 +73,11 @@ class HttpJsonSource:
                     return r.json()
                 if r.status_code not in RETRY_STATUS:
                     r.raise_for_status()                      # 4xx (auth, not found): retrying won't help
-                delay = float(r.headers.get("Retry-After", self.backoff * 2 ** attempt)) + random.random()
+                try:
+                    delay = float(r.headers.get("Retry-After", ""))
+                except ValueError:                             # absent, or an HTTP-date
+                    delay = self.backoff * 2 ** attempt
+                delay += random.random()
                 log.warning("HTTP %s, backing off %.1fs", r.status_code, delay)
             if attempt == self.max_retries:
                 raise RuntimeError(f"giving up after {self.max_retries + 1} attempts")
@@ -86,7 +90,7 @@ class HttpJsonSource:
         while page <= self.max_pages:
             params = {"limit": self.page_size, **({"cursor": cursor} if cursor else {"page": page})}
             data = self._get(params)
-            records = data.get("items", data if isinstance(data, list) else [])
+            records = data if isinstance(data, list) else data.get("items", [])
             for rec in records:
                 try:
                     yield self.parser(rec, self.platform)
