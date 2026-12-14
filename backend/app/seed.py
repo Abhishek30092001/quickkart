@@ -7,6 +7,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .config import settings
 from .models import (Category, Commission, Inventory, Order, OrderItem, Payment, Platform, Product, User, Vendor,
                      VendorOrder)
 from .scrapers.mock import MockSource
@@ -27,7 +28,7 @@ def seed(db: Session) -> None:
             db.add(Platform(name=name, slug=slug, color=color, delivery_fee=Decimal(fee)))
     db.commit()
     from .models import CatalogItem
-    if not db.scalar(select(CatalogItem).limit(1)):
+    if "mock" in settings.PRICE_SOURCES and not db.scalar(select(CatalogItem).limit(1)):
         run_source(db, MockSource(jitter=False))      # exact sample prices from the brief
 
     if db.scalar(select(User).limit(1)):

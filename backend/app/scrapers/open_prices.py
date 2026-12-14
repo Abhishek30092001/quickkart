@@ -4,6 +4,7 @@ Instamart. This is a permitted source; the quick-commerce sites themselves are n
 
 These are dated observations, not a live feed.
 """
+import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
@@ -27,6 +28,36 @@ def city_name(raw: str | None) -> str:
     return CITY_ALIASES.get(raw.lower(), raw)[:120]
 
 
+# First match wins. Whole words only ("cola" must not match "chocolate"), looked for in the name and then the tags.
+CATEGORY_WORDS = [                                   # "|" separated words or phrases
+    ("Cleaning Essentials", "detergent|dishwash|cleaner|cleaning"),
+    ("Personal Care", "body milk|active salt|nivea|colgate|soap|shampoo|toothpaste|hygiene|cosmetic|facewash|lotion|deodorant"),
+    # phrases that the single words further down would misread
+    ("Cold Drinks & Juices", "milkshake|milk shake|shake|buttermilk|lassi|thumps up|frooti|maaza|sprite|pepsi|coca"),
+    ("Sweet Tooth", "dairy milk|chocolate|milkybar|kitkat"),
+    ("Sauces & Spreads", "peanut butter|sauce|spread|jam|ketchup|pickle|honey|chutney"),
+    ("Breakfast & Instant Food", "noodle|maggi|maggie|oats|muesli|cornflake|cereal|pasta|vermicelli|poha|upma"),
+    ("Bakery & Biscuits", "biscuit|cookie|bread|cake|rusk|wafer|bakery"),
+    ("Sweet Tooth", "candy|candies|toffee|dessert|confectionery|sweets"),
+    ("Snacks & Munchies", "snack|chips|crisps|namkeen|nuts|peanut|cashew|almond|popcorn|nachos|bhujia|bakarwadi|puffs"),
+    ("Tea, Coffee & Health Drinks", "tea|coffee|malted|protein"),
+    ("Cold Drinks & Juices", "juice|soda|cola|drink|water|nectar|beverage"),
+    ("Dairy, Bread & Eggs", "milk|cheese|butter|yogurt|curd|dahi|paneer|egg|dairy|dairies"),
+    ("Atta, Rice & Dal", "flour|atta|rice|pulses|lentil|dal|grain"),
+    ("Masala, Oil & More", "spice|masala|oil|salt|sugar|condiment|ghee"),
+]
+UMBRELLA = "plant-based-foods-and-beverages"          # the source puts this on almost every food
+
+
+def category_of(title: str, tags: list | None) -> str:
+    specific = " ".join(tag.split(":")[-1] for tag in tags or [] if UMBRELLA not in tag and "plant-based-foods" not in tag)
+    for text in (title.lower(), specific.lower().replace("-", " ")):
+        for name, words in CATEGORY_WORDS:
+            if re.search(rf"\b({words})(s|es)?\b", text):
+                return name
+    return "More"
+
+
 def parse_observation(rec: dict) -> dict | None:
     """One API record -> columns of ObservedPrice, or None if it is not a usable product price."""
     product, loc = rec.get("product") or {}, rec.get("location") or {}
@@ -45,7 +76,8 @@ def parse_observation(rec: dict) -> dict | None:
         str(x) for x in (product.get("product_quantity"), product.get("product_quantity_unit")) if x)
     image = product.get("image_url") or ""
     return {"id": int(rec["id"]), "product_code": str(code)[:64], "title": title[:255],
-            "brand": (product.get("brands") or "").split(",")[0].strip()[:120], "quantity": str(quantity)[:40],
+            "brand": (product.get("brands") or "").split(",")[0].strip()[:120],
+            "category": category_of(title, product.get("categories_tags")), "quantity": str(quantity)[:40],
             "image_url": image[:500] if image.startswith("https://") else "", "platform": platform,
             "store": seller[:200], "city": city_name(loc.get("osm_address_city")),
             "lat": loc.get("osm_lat"), "lon": loc.get("osm_lon"), "price": price,

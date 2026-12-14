@@ -250,6 +250,7 @@ class ObservedPrice(Base):
     product_code: Mapped[str] = mapped_column(String(64), index=True)             # barcode: same code = same product
     title: Mapped[str] = mapped_column(String(255))
     brand: Mapped[str] = mapped_column(String(120), default="")
+    category: Mapped[str] = mapped_column(String(80), default="")
     quantity: Mapped[str] = mapped_column(String(40), default="")
     image_url: Mapped[str] = mapped_column(String(500), default="")
     platform: Mapped[str] = mapped_column(String(30), index=True)                 # blinkit | zepto | ... | store

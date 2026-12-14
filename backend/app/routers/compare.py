@@ -42,8 +42,9 @@ def _present(item: CatalogItem, platforms: set[str] | None) -> dict:
 
 @router.get("/platforms")
 def platforms(db: Session = Depends(get_db)):
+    listed = set(db.scalars(select(ProductPrice.platform_id).distinct()))      # hide platforms we have no price for
     return [{"id": p.id, "name": p.name, "slug": p.slug, "color": p.color}
-            for p in db.scalars(select(Platform).order_by(Platform.name))]
+            for p in db.scalars(select(Platform).order_by(Platform.name)) if p.id in listed]
 
 
 @router.get("/compare/search")

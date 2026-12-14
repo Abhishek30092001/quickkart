@@ -312,3 +312,4 @@ main:has(.admin){max-width:1440px}
   .side{position:static;flex-direction:row;overflow-x:auto;scrollbar-width:thin}.side button{flex:none}
   .dgrid{grid-template-columns:minmax(0,1fr)}.dgrid .wide{grid-column:auto}
 }
+.plan .row.mut{flex-wrap:nowrap;align-items:flex-start}.plan .row.mut>span:first-child{flex:1;min-width:0}

@@ -9,6 +9,7 @@ from .scrapers.http_json import HttpJsonSource
 from .scrapers.mock import MockSource
 from .services import observed
 from .services.ingest import run_source
+from .services.publish import publish
 
 log = logging.getLogger("scheduler")
 
@@ -33,6 +34,8 @@ def _summary(run) -> dict:
 def sync_observed(force: bool = False) -> dict | None:
     with SessionLocal() as db:
         run = observed.sync(db, force=force)
+        if settings.REAL_CATALOGUE:
+            publish(db)
         return _summary(run) if run else None
 
 

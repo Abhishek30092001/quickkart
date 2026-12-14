@@ -22,7 +22,7 @@ export default function RootLayout({ children }) {
         <AppProvider>
           <Header />
           <main id="app">{children}</main>
-          <footer className="foot">Comparison prices are demo data; recorded prices are dated and labelled. Product photos © their owners via{' '}
+          <footer className="foot">Prices are recorded by shoppers (Open Prices, ODbL) and dated; they are not live. Product photos © their owners via{' '}
             <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a> contributors (CC BY-SA);
             brand names belong to their respective owners.</footer>
           <ChatWidget />

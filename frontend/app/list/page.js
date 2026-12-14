@@ -4,7 +4,7 @@ import { PlatformLogo, ProductImage } from '@/components/ui';
 import { api, inr } from '@/lib/api';
 
 const PLANS = [['cheapest', '💰 Cheapest split'], ['single', '📦 One app only'], ['fastest', '⚡ Fastest']];
-const EXAMPLE = '2 milk, atta, tata salt, 4 maggi, biscuits and toothpaste';
+const EXAMPLE = '2 milk, atta, salt, 4 maggi, biscuits and toothpaste';
 
 export default function SmartList() {
   const [text, setText] = useState('');
@@ -26,12 +26,15 @@ export default function SmartList() {
     setResult({ ...result, items, plans: basket.length ? await api('/assistant/plan', { method: 'POST', body: { items: basket } }) : null });
   });
 
-  const chosen = result?.plans?.[plan];
+  // recorded prices carry no delivery times or fees, and come from different places: then there is no basket to
+  // "order", only the lowest recorded price per item
+  const timed = Boolean(result?.plans?.cheapest.eta);
+  const chosen = result?.plans?.[timed ? plan : 'cheapest'];
   return (
     <div className="enter">
       <section className="hero">
         <h1>Smart shopping list</h1>
-        <p>Type your list the way you would say it. We find the products and the cheapest way to order them, delivery fees included.</p>
+        <p>Type your list the way you would say it. We find the products and the lowest recorded price for each.</p>
         <form onSubmit={submit} className="listbox">
           <textarea id="list" rows={3} maxLength={1000} value={text} onChange={e => setText(e.target.value)} placeholder={EXAMPLE} />
           <button disabled={busy}>{busy ? 'Working…' : 'Find best prices'}</button>
@@ -61,15 +64,19 @@ export default function SmartList() {
             </div>
             {result.plans && (
               <div>
-                <div className="tabs plans">{PLANS.map(([k, label]) => <button key={k} data-plan={k} className={plan === k ? 'on' : ''} onClick={() => setPlan(k)}>{label} · {inr(result.plans[k].total)}</button>)}</div>
-                {result.plans.saving_vs_single > 0 && <p className="best"><span className="win">Splitting saves {inr(result.plans.saving_vs_single)} over using one app</span></p>}
+                {timed
+                  ? <div className="tabs plans">{PLANS.map(([k, label]) => <button key={k} data-plan={k} className={plan === k ? 'on' : ''} onClick={() => setPlan(k)}>{label} · {inr(result.plans[k].total)}</button>)}</div>
+                  : <h2 style={{ marginTop: 0 }}>Lowest recorded prices · {inr(chosen.total)}</h2>}
+                {timed && result.plans.saving_vs_single > 0 && <p className="best"><span className="win">Splitting saves {inr(result.plans.saving_vs_single)} over using one app</span></p>}
                 {chosen.groups.map(g => (
                   <div key={g.slug} className="card plan reveal">
-                    <div className="row"><PlatformLogo slug={g.slug} color={g.color} name={g.platform} /><b>{g.platform}</b><span className="mut">⏱ {g.eta} min</span><span className="sp" /><b>{inr(g.subtotal + g.delivery_fee)}</b></div>
-                    {g.lines.map(line => <div key={line.item_id} className="row mut"><span>{line.name} × {line.quantity}</span><span className="sp" /><span>{inr(line.line_total)}</span></div>)}
-                    <div className="row mut"><span>Delivery fee</span><span className="sp" /><span>{inr(g.delivery_fee)}</span></div>
+                    <div className="row"><PlatformLogo slug={g.slug} color={g.color} name={g.platform} /><b>{g.platform}</b>{g.eta > 0 && <span className="mut">⏱ {g.eta} min</span>}<span className="sp" /><b>{inr(g.subtotal + g.delivery_fee)}</b></div>
+                    {g.lines.map(line => <div key={line.item_id} className="row mut"><span>{line.name} × {line.quantity}
+                      {!timed && <small> — {[line.seen_at, line.seen_on].filter(Boolean).join(', ')}</small>}</span><span className="sp" /><span>{inr(line.line_total)}</span></div>)}
+                    {g.delivery_fee > 0 && <div className="row mut"><span>Delivery fee</span><span className="sp" /><span>{inr(g.delivery_fee)}</span></div>}
                   </div>
                 ))}
+                {!timed && <p className="mut">Delivery fees are not included. Prices are from different places and dates, so check them before you buy.</p>}
                 {chosen.missing.length > 0 && <p className="err">Not available in this plan: {chosen.missing.join(', ')}</p>}
               </div>
             )}

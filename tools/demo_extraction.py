@@ -48,6 +48,10 @@ def main():
     ap.add_argument("--channel", default=None, help="msedge or chrome")
     ap.add_argument("--save", action="store_true")
     args = ap.parse_args()
+    if args.save:
+        from app.config import settings
+        if "mock" not in settings.PRICE_SOURCES:
+            ap.error("--save would put the demo store's made-up prices into your real catalogue (set PRICE_SOURCES=mock to try it)")
     logging.basicConfig(level=logging.WARNING, format="     [%(name)s] %(message)s")
     logging.getLogger("httpx").setLevel(logging.ERROR)
 

@@ -13,6 +13,8 @@ from .config import settings
 from .db import Base, SessionLocal, engine
 from .routers import admin, assistant, auth, chat, compare, demo_store, observed, shop, vendor
 from .seed import seed, seed_demo_orders
+from .services import observed as observed_svc
+from .services.publish import publish
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -20,11 +22,15 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)     # production: replace with Alembic migrations
+    observed_svc.ensure_schema(engine)
     if settings.SEED_DEMO_DATA:
         with SessionLocal() as db:
             seed(db)
             if settings.SEED_DEMO_ORDERS:
                 seed_demo_orders(db)
+    if settings.REAL_CATALOGUE:
+        with SessionLocal() as db:
+            publish(db)
     task = asyncio.create_task(scheduler.loop()) if settings.REFRESH_INTERVAL_MINUTES > 0 else None
     yield
     if task:

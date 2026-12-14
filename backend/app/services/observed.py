@@ -2,7 +2,7 @@
 import logging
 from datetime import timedelta
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, inspect, or_, select
 from sqlalchemy.orm import Session
 
 from ..models import IngestRun, ObservedPrice, utcnow
@@ -11,6 +11,18 @@ from ..scrapers.open_prices import OpenPricesSource
 log = logging.getLogger("observed")
 SOURCE = "open_prices"
 MAX_AGE = timedelta(hours=12)        # it is a community service: do not hammer it
+
+
+def ensure_schema(engine) -> None:
+    """The table is only a download cache: if its columns changed, drop it and let it refill (no migration needed)."""
+    table = ObservedPrice.__table__
+    if inspect(engine).has_table(table.name):
+        have = {c["name"] for c in inspect(engine).get_columns(table.name)}
+        if have != {c.name for c in table.columns}:
+            table.drop(engine)
+            table.create(engine)
+            with engine.begin() as con:
+                con.execute(delete(IngestRun.__table__).where(IngestRun.source == SOURCE))
 
 
 def sync(db: Session, force: bool = False, source=None) -> IngestRun | None:

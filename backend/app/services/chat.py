@@ -9,6 +9,7 @@ import re
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from ..models import Product
 from . import assistant, observed
 
@@ -20,7 +21,7 @@ APPS = {"blinkit": "Blinkit", "zepto": "Zepto", "instamart": "Swiggy Instamart",
 
 SYSTEM = """You are the shopping assistant of B-POWER, a price comparison site and marketplace in India.
 Answer using only the DATA below. Rules:
-- "Demo prices" are sample data used by the comparison page: say they are sample prices when you quote them.
+- "Demo prices", if present, are sample data: say they are sample prices when you quote them.
 - "Recorded prices" are real observations by shoppers: always give the date, and the city if present. They are not live.
 - If the answer is not in DATA, say you do not have it. Never guess a price, a product or a delivery time.
 - If the user chose a city and a recorded price is only from somewhere else, say first that there is none for that city.
@@ -37,12 +38,12 @@ def keywords(text: str) -> list[str]:
     return [assistant._HINDI.get(w, w) for w in words if w not in STOP and (len(w) > 2 or w.isdigit())][:8]
 
 
-def recorded(db: Session, words: list[str], city: str, limit: int = 12) -> list[str]:
+def recorded(db: Session, words: list[str], city: str, limit: int = 20) -> list[str]:
     lines, seen = [], set()
     for word in words:
         if word.isdigit() or len(lines) >= limit:
             continue
-        for item in observed.listing(db, q=word, city=city, limit=6)["items"]:
+        for item in observed.listing(db, q=word, city=city, limit=12)["items"]:
             if item["code"] in seen or len(lines) >= limit:
                 continue
             seen.add(item["code"])
@@ -54,7 +55,7 @@ def recorded(db: Session, words: list[str], city: str, limit: int = 12) -> list[
 
 def context(db: Session, question: str, city: str, catalogue: list[dict], fees: dict[str, float]) -> str:
     rows = []
-    for i in catalogue:
+    for i in [] if settings.REAL_CATALOGUE else catalogue:
         offers = ", ".join(f"{o['platform']} Rs{o['price']:g}{'' if o['in_stock'] else ' (out of stock)'}" for o in i["offers"])
         rows.append(f"{i['name']}: {offers}")
     shop = [f"{p.name}: Rs{p.price:g} from {p.vendor.shop_name}"
@@ -65,21 +66,21 @@ def context(db: Session, question: str, city: str, catalogue: list[dict], fees: 
     if city and len(real) < 3:                       # thin data in that city: offer what other places have
         other = [line for line in recorded(db, words, "", limit=8) if line not in real]
         elsewhere = ["Recorded in other places (not in " + city + "):", *other] if other else []
-    return "\n".join(["Demo prices:", *rows,
-                      "Delivery fee per order: " + ", ".join(f"{k} Rs{v:g}" for k, v in fees.items()),
-                      "Marketplace products:", *shop,
+    demo = [] if settings.REAL_CATALOGUE else [
+        "Demo prices:", *rows, "Delivery fee per order: " + ", ".join(f"{k} Rs{v:g}" for k, v in fees.items())]
+    return "\n".join([*demo, "Marketplace products (sold on this site):", *shop,
                       f"Recorded prices{' in ' + city if city else ''}:", *(real or ["none matching this question"]), *elsewhere])
 
 
 def basic_reply(db: Session, question: str, city: str, catalogue: list[dict]) -> str:
     words = keywords(question)
     lines = []
-    for query, _ in assistant.parse_rules(" ".join(words)) if words else []:
+    for query, _ in assistant.parse_rules(" ".join(words)) if words and not settings.REAL_CATALOGUE else []:
         query = " ".join(w for w in query.split() if not w.isdigit()) or query
         hits = assistant.match(query, catalogue, limit=2) or [h for w in query.split() for h in assistant.match(w, catalogue, limit=1)]
         for hit in hits[:2]:
             lines.append(f"{hit['name']}: lowest sample price Rs{hit['lowest_price']:g} on {hit['best_platform']}")
-    lines = list(dict.fromkeys(lines))[:5] + [f"Recorded: {r}" for r in recorded(db, words, city, limit=2)]
+    lines = list(dict.fromkeys(lines))[:5] + [f"Recorded: {r}" for r in recorded(db, words, city, limit=5 if settings.REAL_CATALOGUE else 2)]
     return "\n".join(lines) or "I could not find that. Ask about a product, for example: price of atta."
 
 

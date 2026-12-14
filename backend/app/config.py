@@ -27,8 +27,10 @@ class Settings:
     DEFAULT_COMMISSION_RATE: float = float(os.getenv("DEFAULT_COMMISSION_RATE", "0.10"))
     # Price-refresh scheduler. 0 disables the background loop.
     REFRESH_INTERVAL_MINUTES: int = int(os.getenv("REFRESH_INTERVAL_MINUTES", "15"))
-    # Which price sources to run: comma list of "mock", "feed", "open_prices" (real, crowdsourced)
-    PRICE_SOURCES: list[str] = [s.strip() for s in os.getenv("PRICE_SOURCES", "mock,open_prices").split(",") if s.strip()]
+    # Which price sources to run: "open_prices" (real, crowdsourced), "feed" (partner APIs), "mock" (made-up, for tests)
+    PRICE_SOURCES: list[str] = [s.strip() for s in os.getenv("PRICE_SOURCES", "open_prices").split(",") if s.strip()]
+    # real data only: the comparison catalogue is built from the recorded prices
+    REAL_CATALOGUE: bool = PRICE_SOURCES == ["open_prices"]
     # Permitted partner / licensed feeds (JSON APIs) for the "feed" source: "blinkit=https://...,zepto=https://..."
     PRICE_FEEDS: dict[str, str] = dict(p.strip().split("=", 1) for p in os.getenv("PRICE_FEEDS", "").split(",") if "=" in p)
     PRICE_FEED_API_KEY: str = os.getenv("PRICE_FEED_API_KEY", "")
