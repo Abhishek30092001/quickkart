@@ -1,6 +1,6 @@
 import re
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -10,6 +10,7 @@ from ..db import get_db
 from ..deps import require_role
 from ..models import Category, IngestRun, Order, OrderItem, Product, Vendor
 from ..schemas import CategoryIn, CategoryOut, OrderOut, ProductOut, VendorOut, VendorReview
+from ..services import dashboard as dashboard_svc
 from ..services import orders as order_svc
 from .shop import order_out, product_out
 
@@ -134,6 +135,21 @@ def refresh_prices():
 @router.post("/refresh-real-prices")
 def refresh_real_prices():
     return scheduler.sync_observed(force=True)
+
+
+@router.get("/dashboard")
+def dashboard(days: int = Query(7, ge=1, le=90), db: Session = Depends(get_db)):
+    return dashboard_svc.summary(db, days)
+
+
+@router.get("/customers")
+def customers(db: Session = Depends(get_db)):
+    return dashboard_svc.customers(db)
+
+
+@router.get("/payments")
+def payments(db: Session = Depends(get_db)):
+    return dashboard_svc.payments(db)
 
 
 @router.get("/ingest-runs")

@@ -33,6 +33,8 @@ class Settings:
     PRICE_FEEDS: dict[str, str] = dict(p.strip().split("=", 1) for p in os.getenv("PRICE_FEEDS", "").split(",") if "=" in p)
     PRICE_FEED_API_KEY: str = os.getenv("PRICE_FEED_API_KEY", "")
     SEED_DEMO_DATA: bool = _bool("SEED_DEMO_DATA", "1")
+    # sample customers and a month of orders, so the admin dashboard has something to show
+    SEED_DEMO_ORDERS: bool = _bool("SEED_DEMO_ORDERS", "0")
     IMG_DIR: Path = ROOT / "frontend" / "public" / "static" / "img"
     WEB_DIR: Path = ROOT / "frontend" / "out"          # Next.js static export (npm run build)
     # Optional AI parser for the shopping-list assistant: any OpenAI-compatible chat-completions endpoint.

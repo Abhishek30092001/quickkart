@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Dashboard from '@/components/Dashboard';
 import { useApp } from '@/components/AppProvider';
 import { Badge, RequireRole } from '@/components/ui';
 import { ago, api, inr } from '@/lib/api';
@@ -101,16 +102,53 @@ function PriceData() {
   );
 }
 
-const TABS = { vendors: Vendors, categories: Categories, products: Products, orders: Orders, settlement: Settlement, 'price data': PriceData };
+function Customers() {
+  const { data } = useTab('/admin/customers');
+  return (
+    <div className="card overflow"><table><thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Orders</th><th>Spent</th></tr></thead><tbody>
+      {data?.map(c => <tr key={c.id}><td><b>{c.name}</b></td><td>{c.email}</td><td>{new Date(c.joined).toLocaleDateString('en-IN')}</td><td>{c.orders}</td><td>{inr(c.spent)}</td></tr>)}
+    </tbody></table></div>
+  );
+}
+
+function Payments() {
+  const { data } = useTab('/admin/payments');
+  return (
+    <div className="card overflow"><table><thead><tr><th>Order</th><th>Amount</th><th>Method</th><th>Status</th><th>Reference</th><th>Date</th></tr></thead><tbody>
+      {data?.map(p => <tr key={p.id}><td>#{p.order_id}</td><td>{inr(p.amount)}</td><td>{p.method}</td><td>{p.status}</td><td className="mut">{p.reference}</td><td>{new Date(p.created_at).toLocaleDateString('en-IN')}</td></tr>)}
+    </tbody></table></div>
+  );
+}
+
+// key: [icon, label, component]
+const TABS = {
+  dashboard: ['▦', 'Dashboard', Dashboard],
+  vendors: ['🏪', 'Vendors', Vendors],
+  products: ['📦', 'Products', Products],
+  orders: ['🛒', 'Orders', Orders],
+  customers: ['👥', 'Customers', Customers],
+  categories: ['🏷', 'Categories', Categories],
+  payments: ['💳', 'Payments', Payments],
+  settlement: ['⇄', 'Payouts', Settlement],
+  'price data': ['📈', 'Price data', PriceData],
+};
 
 function Admin() {
-  const [tab, setTab] = useState('vendors');
-  const Pane = TABS[tab];
+  const [tab, setTab] = useState('dashboard');
+  const [, label, Pane] = TABS[tab];
   return (
-    <div className="enter">
-      <h1>Administration</h1>
-      <div className="tabs">{Object.keys(TABS).map(t => <button key={t} data-tab={t} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
-      <div id="pane"><Pane /></div>
+    <div className="admin enter">
+      <nav className="side card" aria-label="Admin sections">
+        {Object.entries(TABS).map(([key, [icon, name]]) => (
+          <button key={key} data-tab={key} className={key === tab ? 'on' : ''} aria-current={key === tab ? 'page' : undefined} onClick={() => setTab(key)}>
+            <i aria-hidden="true">{icon}</i>{name}
+          </button>
+        ))}
+      </nav>
+      <div id="pane">
+        {tab !== 'dashboard' && <h1>{label}</h1>}
+        <Pane go={setTab} />
+      </div>
     </div>
   );
 }
