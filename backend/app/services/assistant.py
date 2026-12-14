@@ -34,6 +34,9 @@ _GENERIC = {"biscuit": ["biscuits", "good day", "marie", "oreo", "fantasy"], "bi
             "cold drink": ["coca-cola", "pepsi", "sprite", "maaza"], "juice": ["real fruit", "maaza"],
             "shampoo": ["shampoo"], "soap": ["pears", "dove"], "detergent": ["surf excel"], "toothpaste": ["colgate"], "coke": ["coca-cola"],
             "bread": ["bread"], "curd": ["dahi"], "ketchup": ["ketchup"], "jam": ["jam"], "dal": ["dal"]}
+# where a plain staple word should be looked for first
+_AISLE = {"milk": "Dairy, Bread & Eggs", "bread": "Bakery & Biscuits", "salt": "Masala, Oil & More", "oil": "Masala, Oil & More",
+          "atta": "Atta, Rice & Dal", "rice": "Atta, Rice & Dal", "tea": "Tea, Coffee & Health Drinks"}
 _FILLER = {"of", "some", "please", "need", "buy", "get", "me", "i", "want", "pack", "packs", "packet", "packets",
            "bottle", "bottles", "the", "also", "x"}
 
@@ -72,7 +75,8 @@ def parse_llm(text: str, client: httpx.Client | None = None) -> list[tuple[str, 
     # never trust model output: coerce, clamp, cap
     out = []
     for i in data["items"]:
-        query = " ".join(w for w in str(i.get("query", "")).lower().split() if w not in _FILLER)[:80]   # "packet milk"
+        # drop fillers ("packet milk") and translate anything the model left in Hindi
+        query = " ".join(_HINDI.get(w, w) for w in str(i.get("query", "")).lower().split() if w not in _FILLER)[:80]
         if query:
             out.append((query, min(max(int(i.get("quantity", 1)), 1), MAX_QTY)))
     return out[:MAX_ITEMS]
@@ -127,7 +131,9 @@ def match(query: str, catalogue: list[dict], limit: int = 5) -> list[dict]:
             continue
         hay = f"{item['name']} {item['brand']}".lower()
         tokens = set(re.findall(r"[a-z0-9\-']+", hay))
-        hit = sum(1 for w in words if w in tokens or w.rstrip("s") in tokens or (len(w) > 3 and w in hay))
+        tokens |= {part for token in tokens for part in token.split("-") if part}          # "coca-cola" -> coca, cola
+        # whole words only (plurals allowed): "salt" must not match "salted", nor "milk" match "milkybar"
+        hit = sum(1 for w in words if {w, w.rstrip("s"), w + "s", w + "es"} & tokens)
         score = hit / len(words)
         if alternatives and any(a in hay for a in alternatives):
             score = max(score, 0.9)
@@ -136,9 +142,13 @@ def match(query: str, catalogue: list[dict], limit: int = 5) -> list[dict]:
             extra = len([t for t in tokens if not re.match(r"\d", t)]) - hit
             primary = 0 if words[-1] in ("milk",) and "dairy milk" in hay and "dairy" not in words else 1
             sized = sum(s in tokens for s in sizes)
-            scored.append((score, sized, primary, -extra, -item["lowest_price"], item))
-    scored.sort(key=lambda s: s[:5], reverse=True)
-    return [s[5] for s in scored[:limit]]
+            # "toned milk" is milk, "milk biscuit" and "atta noodles" are not: the last word says what a thing is
+            nouns = [t for t in re.findall(r"[a-z']+", item["name"].lower()) if t not in ("g", "gm", "gms", "kg", "ml", "l")]
+            head = int(bool(nouns) and nouns[-1].rstrip("s") == words[-1].rstrip("s"))
+            aisle = int(_AISLE.get(words[-1]) == item.get("category"))
+            scored.append((score, sized, aisle, head, primary, -extra, -item["lowest_price"], item))
+    scored.sort(key=lambda s: s[:7], reverse=True)
+    return [s[7] for s in scored[:limit]]
 
 
 def optimise(basket: list[tuple[dict, int]], fees: dict[str, float]) -> dict:
@@ -154,6 +164,7 @@ def optimise(basket: list[tuple[dict, int]], fees: dict[str, float]) -> dict:
             g = groups.setdefault(o["platform_slug"], {"platform": o["platform"], "slug": o["platform_slug"], "color": o["color"],
                                                        "lines": [], "subtotal": 0.0, "eta": 0})
             g["lines"].append({"item_id": item["id"], "name": item["name"], "quantity": qty, "price": o["price"],
+                               "seen_at": o.get("title", ""), "seen_on": o.get("last_updated", "")[:10],
                                "line_total": round(o["price"] * qty, 2)})
             g["subtotal"] = round(g["subtotal"] + o["price"] * qty, 2)
             g["eta"] = max(g["eta"], o["delivery_minutes"] or 0)
