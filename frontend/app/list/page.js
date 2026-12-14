@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { useApp } from '@/components/AppProvider';
 import { PlatformLogo, ProductImage } from '@/components/ui';
 import { api, inr } from '@/lib/api';
 
@@ -7,6 +8,7 @@ const PLANS = [['cheapest', '💰 Cheapest split'], ['single', '📦 One app onl
 const EXAMPLE = '2 milk, atta, salt, 4 maggi, biscuits and toothpaste';
 
 export default function SmartList() {
+  const { city } = useApp();
   const [text, setText] = useState('');
   const [result, setResult] = useState(null);
   const [plan, setPlan] = useState('cheapest');
@@ -17,13 +19,13 @@ export default function SmartList() {
     setBusy(true); setError('');
     try { await fn(); } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
-  const submit = e => { e.preventDefault(); run(async () => setResult(await api('/assistant/shopping-list', { method: 'POST', body: { text: text || EXAMPLE } }))); };
+  const submit = e => { e.preventDefault(); run(async () => setResult(await api('/assistant/shopping-list', { method: 'POST', body: { text: text || EXAMPLE, city } }))); };
 
   // user swaps a product or changes a quantity -> re-optimise on the server
   const update = (index, change) => run(async () => {
     const items = result.items.map((l, i) => (i === index ? { ...l, ...change } : l));
     const basket = items.filter(l => l.match).map(l => ({ item_id: l.match.id, quantity: l.quantity }));
-    setResult({ ...result, items, plans: basket.length ? await api('/assistant/plan', { method: 'POST', body: { items: basket } }) : null });
+    setResult({ ...result, items, plans: basket.length ? await api('/assistant/plan', { method: 'POST', body: { items: basket, city } }) : null });
   });
 
   // recorded prices carry no delivery times or fees, and come from different places: then there is no basket to

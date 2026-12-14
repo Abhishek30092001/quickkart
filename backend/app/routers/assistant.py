@@ -4,18 +4,19 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import CatalogItem, Platform, ProductPrice
+from ..models import Platform
 from ..services import assistant as svc
-from .compare import _present
+from ..services import catalogue
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
 
 class ListIn(BaseModel):
     text: str = Field(min_length=2, max_length=1000)
+    city: str = Field("", max_length=120)
 
 
 class PickIn(BaseModel):
@@ -25,11 +26,7 @@ class PickIn(BaseModel):
 
 class PlanIn(BaseModel):
     items: list[PickIn] = Field(min_length=1, max_length=svc.MAX_ITEMS)
-
-
-def _catalogue(db: Session) -> list[dict]:
-    stmt = select(CatalogItem).options(selectinload(CatalogItem.prices).selectinload(ProductPrice.platform))
-    return [_present(i, None) for i in db.scalars(stmt)]
+    city: str = Field("", max_length=120)
 
 
 def _fees(db: Session) -> dict[str, float]:
@@ -43,10 +40,10 @@ def _brief(i: dict) -> dict:
 @router.post("/shopping-list")
 def shopping_list(body: ListIn, db: Session = Depends(get_db)):
     parsed, parser = svc.parse(body.text)
-    catalogue = _catalogue(db)
+    products = catalogue.load(db, body.city)
     lines, basket = [], []
     for query, qty in parsed:
-        hits = svc.match(query, catalogue)
+        hits = svc.match(query, products)
         lines.append({"query": query, "quantity": qty, "match": _brief(hits[0]) if hits else None,
                       "alternatives": [_brief(h) for h in hits]})
         if hits:
@@ -57,7 +54,7 @@ def shopping_list(body: ListIn, db: Session = Depends(get_db)):
 @router.post("/plan")
 def plan(body: PlanIn, db: Session = Depends(get_db)):
     """Re-optimise after the user swaps a product."""
-    by_id = {i["id"]: i for i in _catalogue(db)}
+    by_id = {i["id"]: i for i in catalogue.load(db, body.city)}
     if missing := [p.item_id for p in body.items if p.item_id not in by_id]:
         raise HTTPException(404, f"Unknown item ids: {missing}")
     return svc.optimise([(by_id[p.item_id], p.quantity) for p in body.items], _fees(db))

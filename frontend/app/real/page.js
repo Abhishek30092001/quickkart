@@ -8,7 +8,7 @@ import { useLoad } from '@/lib/hooks';
 
 const SELLERS = {
   blinkit: ['Blinkit', '#f8cb46'], zepto: ['Zepto', '#7b2cbf'], instamart: ['Swiggy Instamart', '#fc8019'],
-  bigbasket: ['BigBasket', '#6ab04c'], store: ['Shops', '#64748b'],
+  bigbasket: ['BigBasket', '#6ab04c'], store: ['Shops', '#64748b'], mandi: ['Mandi (wholesale)', '#16a34a'],
 };
 const PAGE = 24;
 const day = iso => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -56,7 +56,7 @@ export default function RealPrices() {
               return (
                 <div key={i} className="rrow">
                   <PlatformLogo slug={p.platform} color={color} name={p.store} />
-                  <span className="rwhere"><b>{p.platform === 'store' ? p.store || 'Shop' : name}</b><span className="mut">{[p.city, day(p.observed_on)].filter(Boolean).join(' · ')}</span></span>
+                  <span className="rwhere"><b>{p.platform === 'store' ? p.store || 'Shop' : p.platform === 'mandi' ? `${p.store} (wholesale)` : name}</b><span className="mut">{[p.city, day(p.observed_on)].filter(Boolean).join(' · ')}</span></span>
                   <span className="rprice">{inr(p.price)}{p.mrp && <s className="mut">{inr(p.mrp)}</s>}</span>
                   {p.price === item.prices[0].price && item.prices[item.prices.length - 1].price > p.price && <span className="badge approved">lowest seen</span>}
                 </div>

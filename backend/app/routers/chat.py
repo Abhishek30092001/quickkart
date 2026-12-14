@@ -6,8 +6,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..services import chat
-from .assistant import _catalogue, _fees
+from ..services import catalogue, chat
+from .assistant import _fees
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
@@ -26,5 +26,5 @@ class ChatIn(BaseModel):
 def chat_reply(body: ChatIn, db: Session = Depends(get_db)):
     if body.messages[-1].role != "user" or len(body.messages[-1].content) > 500:
         raise HTTPException(400, "The last message must be your question, up to 500 characters")
-    text, source = chat.reply(db, [m.model_dump() for m in body.messages], body.city.strip(), _catalogue(db), _fees(db))
+    text, source = chat.reply(db, [m.model_dump() for m in body.messages], body.city.strip(), catalogue.load(db), _fees(db))
     return {"reply": text, "source": source}

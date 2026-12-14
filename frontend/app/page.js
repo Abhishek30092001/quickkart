@@ -1,77 +1,93 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import CompareCard from '@/components/CompareCard';
-import { PlatformLogo } from '@/components/ui';
+import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useApp } from '@/components/AppProvider';
+import Icon from '@/components/Icon';
+import ProductCard from '@/components/ProductCard';
+import { ProductImage } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useLoad } from '@/lib/hooks';
+import { inkOn } from '@/lib/sellers';
 
-export default function ComparePage() {
-  const [f, setF] = useState({ q: '', sort: 'relevance', category: '', min_price: '', max_price: '', in_stock_only: false });
-  const [off, setOff] = useState([]);                       // platforms the user unticked
-  const set = k => e => setF(v => ({ ...v, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
-  const search = useRef(null);
+export default function Home() {
+  const router = useRouter();
+  const { city, setCity } = useApp();
+  const [q, setQ] = useState('');
+  const home = useLoad(() => api('/compare/home', { params: { city } }), [city]);
+  const cats = useLoad(() => api('/compare/categories'));
+  const d = home.data;
 
-  const meta = useLoad(() => Promise.all([api('/platforms'), api('/compare/categories')]));
-  const [platforms, cats] = meta.data || [[], []];
-  const picked = platforms.filter(p => !off.includes(p.slug)).map(p => p.slug);
-  const results = useLoad(() => api('/compare/search', { params: { ...f, platform: off.length ? picked : [], limit: 100 } }),
-    [f, off, platforms.length], 220);
-
-  useEffect(() => {
-    const key = e => { if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { e.preventDefault(); search.current.focus(); } };
-    addEventListener('keydown', key);
-    return () => removeEventListener('keydown', key);
-  }, []);
-
-  const data = results.data;
-  // delivery time and stock exist only for feed/demo data; recorded prices have neither
-  const live = Boolean(data?.items.some(i => i.offers.some(o => o.delivery_minutes)));
   return (
     <div className="enter">
-      <section className="hero">
-        <h1>Compare real grocery prices</h1>
-        <p>Blinkit, Zepto, Instamart and shops — real prices recorded by shoppers, each with its date and place.</p>
-        <div className="search">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <input ref={search} type="search" id="q" placeholder='Search "milk", "atta", "maggi"…' value={f.q} onChange={set('q')} autoComplete="off" /><kbd>/</kbd>
-        </div>
+      <section className="landing">
+        <h1>Compare grocery prices across quick commerce apps</h1>
+        <form className="bigsearch" role="search" onSubmit={e => { e.preventDefault(); router.push(`/search/?q=${encodeURIComponent(q.trim())}`); }}>
+          <Icon name="search" size={20} /><input id="q" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search to compare prices" aria-label="Search products" autoComplete="off" />
+        </form>
+        <p className="mut">Real prices recorded by shoppers, each with its date. They are not live.</p>
       </section>
 
-      <div className="tiles">
-        <button className={`tile ${f.category ? '' : 'on'}`} onClick={() => setF(v => ({ ...v, category: '' }))}><span className="tile-img all">✨</span><span>All</span></button>
-        {cats.map(c => (
-          <button key={c.name} data-cat={c.name} className={`tile ${f.category === c.name ? 'on' : ''}`} onClick={() => setF(v => ({ ...v, category: c.name }))}>
-            <span className="tile-img">{c.images.map(u => <img key={u} src={u} alt="" loading="lazy" />)}</span><span>{c.name}</span>
-          </button>
+      {home.error && <p className="err">{home.error}</p>}
+      {d && d.total === 0 && (
+        <div className="empty">{city
+          ? <>No recorded prices in {city} yet. <button type="button" className="ghost sm" onClick={() => setCity('')}>Show all India</button></>
+          : 'Real prices are being downloaded. Reload in a few seconds.'}</div>
+      )}
+
+      {d && d.total > 0 && (
+        <>
+          <h2 className="sec">Prices from {d.sellers.length} seller{d.sellers.length === 1 ? '' : 's'}{city && ` in ${city}`}</h2>
+          <div className="sellers">
+            {d.sellers.map(s => (
+              <Link key={s.slug} href={`/search/?platform=${s.slug}`} className="seller">
+                <span className="stag big" style={{ '--c': s.color, color: inkOn(s.color) }}>{s.name}</span>
+                <small>{s.minutes ? `${s.minutes} min` : `${s.count} products`}</small>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="sechead"><h2 className="sec">Shop by category</h2><Link href="/search/">All products</Link></div>
+      <div className="rail">
+        {(cats.data || []).map(c => (
+          <Link key={c.name} href={`/search/?category=${encodeURIComponent(c.name)}`} className="cat">
+            <span><ProductImage src={c.images[0]} /></span><b>{c.name}</b>
+          </Link>
         ))}
       </div>
 
-      <div className="bar">
-        <div className="pills">
-          {platforms.map(p => (
-            <label key={p.slug} className="pf" style={{ '--c': p.color }}>
-              <input type="checkbox" checked={!off.includes(p.slug)} onChange={() => setOff(o => (o.includes(p.slug) ? o.filter(s => s !== p.slug) : [...o, p.slug]))} />
-              <PlatformLogo slug={p.slug} color={p.color} name={p.name} />{p.name}
-            </label>
-          ))}
-        </div>
-        <span className="sp" />
-        <select id="sort" value={f.sort} onChange={set('sort')}>
-          <option value="relevance">Sort: Name</option><option value="price_asc">Price: low → high</option><option value="price_desc">Price: high → low</option>
-          <option value="discount">Biggest discount</option>{live && <option value="fastest">Fastest delivery</option>}
-        </select>
-        <input type="number" min="0" placeholder="Min ₹" value={f.min_price} onChange={set('min_price')} />
-        <input type="number" min="0" placeholder="Max ₹" value={f.max_price} onChange={set('max_price')} />
-        {live && <label className="chk"><input type="checkbox" checked={f.in_stock_only} onChange={set('in_stock_only')} /> In stock only</label>}
-      </div>
+      {d?.local?.length > 0 && (
+        <>
+          <div className="sechead"><h2 className="sec">Prices in {city}</h2><Link href="/search/">See all {d.total}</Link></div>
+          <div className="rail deals">{d.local.map(i => <ProductCard key={i.id} item={i} />)}</div>
+          {d.local.some(i => i.code?.startsWith('mandi-')) && <p className="mut">“Wholesale” items are government mandi market rates per kg, not shop or app prices.</p>}
+        </>
+      )}
 
-      {results.error && <p className="err">{results.error}</p>}
-      {data && <div className="mut row"><span className="live"><i />{live ? 'Live prices' : 'Recorded prices'}</span> · {data.total} product{data.total === 1 ? '' : 's'}{f.category && <> in <b>{f.category}</b></>}</div>}
-      <div className="grid pgrid">
-        {!data && Array.from({ length: 8 }, (_, i) => <div key={i} className="skel p-s" />)}
-        {data && (picked.length ? data.items : []).map((it, i) => <CompareCard key={it.id} item={it} index={i} />)}
-        {data && (!data.total || !picked.length) && <div className="empty" style={{ gridColumn: '1/-1' }}>{f.q || f.category || off.length || f.min_price || f.max_price ? '😕 No products match your filters.' : 'Real prices are being downloaded. Reload in a few seconds.'}</div>}
-      </div>
+      {d?.brands.length > 0 && (
+        <>
+          <h2 className="sec">Popular brands</h2>
+          <div className="rail">
+            {d.brands.map(b => (
+              <Link key={b.name} href={`/search/?brand=${encodeURIComponent(b.name)}`} className="brandc">
+                <span><ProductImage src={b.image} /></span><b>{b.name}</b>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
+
+      {d?.deals.length > 0 && (
+        <>
+          <div className="sechead"><h2 className="sec">Price drops</h2><Link href="/deals">See all {d.deal_count}</Link></div>
+          <div className="rail deals">
+            {d.deals.map(i => <ProductCard key={i.id} item={i} />)}
+            <Link href="/deals" className="seeall"><span className="round"><Icon name="arrow" /></span><b>See all deals</b></Link>
+          </div>
+        </>
+      )}
     </div>
   );
 }

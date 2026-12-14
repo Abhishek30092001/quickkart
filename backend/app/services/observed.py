@@ -37,7 +37,7 @@ def sync(db: Session, force: bool = False, source=None) -> IngestRun | None:
         for row in rows.values():
             db.merge(ObservedPrice(**row))
         if rows:                                               # drop entries removed or merged at the source
-            db.execute(delete(ObservedPrice).where(ObservedPrice.id.not_in(list(rows))))
+            db.execute(delete(ObservedPrice).where(ObservedPrice.id.not_in(list(rows)), ObservedPrice.platform != "mandi"))
         db.flush()                                             # surface database errors inside this try
         run.records = len(rows)
     except Exception as e:  # noqa: BLE001 - network or format problem: record it, keep what we have
@@ -60,7 +60,8 @@ def locations(db: Session) -> list[dict]:
     o = ObservedPrice
     rows = db.execute(select(o.city, func.count(), func.count(o.product_code.distinct()), func.avg(o.lat), func.avg(o.lon))
                       .where(o.city != "").group_by(o.city).order_by(func.count().desc(), o.city))
-    return [{"city": c, "observations": n, "products": p,
+    wholesale = set(db.scalars(select(o.city).where(o.platform == "mandi").distinct()))
+    return [{"city": c, "observations": n, "products": p, "mandi": c in wholesale,
              "lat": round(float(lat), 4) if lat is not None else None,
              "lon": round(float(lon), 4) if lon is not None else None} for c, n, p, lat, lon in rows]
 

@@ -7,7 +7,7 @@ from .config import settings
 from .db import SessionLocal
 from .scrapers.http_json import HttpJsonSource
 from .scrapers.mock import MockSource
-from .services import observed
+from .services import mandi, observed
 from .services.ingest import run_source
 from .services.publish import publish
 
@@ -31,12 +31,12 @@ def _summary(run) -> dict:
     return {"source": run.source, "records": run.records, "errors": run.errors, "message": run.message}
 
 
-def sync_observed(force: bool = False) -> dict | None:
+def sync_observed(force: bool = False) -> list[dict] | None:
     with SessionLocal() as db:
-        run = observed.sync(db, force=force)
+        runs = [observed.sync(db, force=force), mandi.sync(db, force=force)]
         if settings.REAL_CATALOGUE:
             publish(db)
-        return _summary(run) if run else None
+        return [_summary(r) for r in runs if r] or None
 
 
 def refresh_prices() -> list[dict]:
@@ -45,8 +45,8 @@ def refresh_prices() -> list[dict]:
         with SessionLocal() as db:
             run = run_source(db, src)
             results.append(_summary(run))
-    if "open_prices" in settings.PRICE_SOURCES and (real := sync_observed()):
-        results.append(real)
+    if "open_prices" in settings.PRICE_SOURCES:
+        results += sync_observed() or []
     return results
 
 

@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api", tags=["real prices"])
 
 @router.get("/observed")
 def observed_prices(q: str = Query("", max_length=100),
-                    platform: Literal["", "blinkit", "zepto", "instamart", "bigbasket", "store"] = "",
+                    platform: Literal["", "blinkit", "zepto", "instamart", "bigbasket", "store", "mandi"] = "",
                     limit: int = Query(24, ge=1, le=100), offset: int = Query(0, ge=0),
                     city: str = Query("", max_length=120), db: Session = Depends(get_db)):
     return observed.listing(db, q.strip(), platform, limit, offset, city)

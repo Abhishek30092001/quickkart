@@ -17,12 +17,13 @@ STOP = {"what", "whats", "is", "the", "of", "in", "price", "prices", "rate", "co
         "kya", "hai", "ka", "ki", "ke", "kitna", "kitne", "me", "mein", "batao", "show", "tell", "me", "and", "or",
         "cheap", "cheapest", "best", "where", "can", "i", "buy", "get", "find", "which", "to", "on", "at", "do",
         "you", "have", "any", "please", "product", "products", "item", "items", "their", "list", "sabse", "sasta", "kahan", "aur", "from", "with", "today", "now"}
-APPS = {"blinkit": "Blinkit", "zepto": "Zepto", "instamart": "Swiggy Instamart", "bigbasket": "BigBasket"}
+APPS = {"blinkit": "Blinkit", "zepto": "Zepto", "instamart": "Swiggy Instamart", "bigbasket": "BigBasket", "mandi": "wholesale mandi"}
 
 SYSTEM = """You are the shopping assistant of B-POWER, a price comparison site and marketplace in India.
 Answer using only the DATA below. Rules:
 - "Demo prices", if present, are sample data: say they are sample prices when you quote them.
-- "Recorded prices" are real observations by shoppers: always give the date, and the city if present. They are not live.
+- "Recorded prices" are real observations: always give the date, and the city if present. They are not live.
+- "wholesale mandi" prices are government wholesale market rates per kg, not shop prices: say that they are wholesale.
 - If the answer is not in DATA, say you do not have it. Never guess a price, a product or a delivery time.
 - If the user chose a city and a recorded price is only from somewhere else, say first that there is none for that city.
 - Reply in the user's language (English, Hindi or Hinglish), in at most 80 words, plain text without markdown.
@@ -35,7 +36,8 @@ DATA
 
 def keywords(text: str) -> list[str]:
     words = re.findall(r"[a-z0-9']+", text.lower())
-    return [assistant._HINDI.get(w, w) for w in words if w not in STOP and (len(w) > 2 or w.isdigit())][:8]
+    words = [assistant._HINDI.get(w, w) for w in words if w not in STOP and (len(w) > 2 or w.isdigit())]
+    return ([assistant.PRODUCE[w] for w in words if w in assistant.PRODUCE] + words)[:8]
 
 
 def recorded(db: Session, words: list[str], city: str, limit: int = 20) -> list[str]:

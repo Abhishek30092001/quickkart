@@ -41,6 +41,12 @@ http://localhost:3000.
 Demo logins (password `Password@123`): `customer@bpower-demo.com`, `techhub@bpower-demo.com` and
 `urbanstyle@bpower-demo.com` (approved vendors), `newshop@bpower-demo.com` (pending vendor), `admin@bpower-demo.com`.
 
+## Comparison pages
+Home (categories, sellers, brands, price drops) · Search with filters for sorting, seller, price, category and brand ·
+Product page with every seller and the price history · Deals · Price alerts · Favourites · Basket comparison.
+The city picker in the header limits prices to what was recorded there. Favourites, basket and alerts are saved in the
+browser; alerts are checked when the site is opened. "Find on …" opens the seller's own search page.
+
 ## Where the prices come from
 By default every comparison price is **real**: recorded by shoppers from price tags and receipts, taken from
 [Open Prices](https://prices.openfoodfacts.org) (crowdsourced, ODbL licence). The server downloads them at
@@ -57,8 +63,13 @@ Know the limits before relying on it:
 and stock), which is useful for showing how comparison behaves with complete data. `PRICE_SOURCES=feed` with
 `PRICE_FEEDS` reads approved partner APIs.
 
+**Mandi prices (Kanpur).** Open Prices has nothing recorded in Kanpur, so for that city the app also downloads the
+Government of India's daily market prices ([data.gov.in](https://data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi), GODL-India).
+These are **wholesale** rates for produce and grain, shown per kg, labelled as wholesale and kept as separate products.
+Set `DATA_GOV_API_KEY` to your own free key; the default is the portal's public sample key.
+
 ## Location
-On **Real prices**, pick a city or press **Near me**. The browser compares your position with the cities in the
+Open the city picker in the header, then pick a city or press **Near me**. The browser compares your position with the cities in the
 data; the position is not sent to the server. The choice is also used by the chatbot.
 
 ## Chatbot
@@ -99,8 +110,9 @@ backend/app/
   services/  matching (product matching)  ingest (upsert + history)  orders (split/commission/settle)  assistant  chat  observed  dashboard
   scrapers/  mock  http_json (API client)  html_parse (BeautifulSoup)  browser (Playwright)  open_prices
 frontend/
-  app/          one folder per page: compare, list, real, shop, cart, orders, login, vendor, admin
-  components/   header, app state, chatbot, location picker, dashboard and charts, shared UI
+  app/          one folder per page: home, search, product, deals, alerts, favourites, basket, list, real, shop, cart,
+                orders, login, vendor, admin
+  components/   header, product card, app state, chatbot, location picker, price history, dashboard and charts
   lib/          API client and data-loading hook
   public/       product images, web app manifest, service worker
 tools/          demo_extraction.py, fetch_product_images.py, gen_images.py

@@ -35,7 +35,7 @@ export default function LocationPicker({ cities = [] }) {
       <select id="city" value={city} onChange={e => setCity(e.target.value)} aria-label="City">
         <option value="">All India</option>
         {city && !cities.some(c => c.city === city) && <option value={city}>{city}</option>}
-        {cities.map(c => <option key={c.city} value={c.city}>{c.city} ({c.products})</option>)}
+        {[...cities].sort((a, b) => a.city.localeCompare(b.city)).map(c => <option key={c.city} value={c.city}>{c.city} ({c.products})</option>)}
       </select>
       <button type="button" className="ghost sm" id="near" onClick={nearMe} disabled={finding}>{finding ? 'Finding…' : 'Near me'}</button>
     </div>

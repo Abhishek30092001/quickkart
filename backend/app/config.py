@@ -36,6 +36,8 @@ class Settings:
     PRICE_FEED_API_KEY: str = os.getenv("PRICE_FEED_API_KEY", "")
     # private password for the seeded admin account; empty means the public demo password
     ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "")
+    # data.gov.in key for the daily mandi prices; the default is the portal's public sample key
+    DATA_GOV_API_KEY: str = os.getenv("DATA_GOV_API_KEY") or "579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b"
     SEED_DEMO_DATA: bool = _bool("SEED_DEMO_DATA", "1")
     # sample customers and a month of orders, so the admin dashboard has something to show
     SEED_DEMO_ORDERS: bool = _bool("SEED_DEMO_ORDERS", "0")

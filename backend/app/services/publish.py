@@ -14,6 +14,7 @@ from ..models import CatalogItem, ObservedPrice, Platform, PriceHistory, Product
 
 KEY = "ean:"
 SHOPS = ("Shops", "store", "#64748b")          # every physical shop, shown with its name and city
+MANDI = ("Mandi (wholesale)", "mandi", "#16a34a")   # government wholesale market prices, kept apart from retail
 
 
 def _when(r: ObservedPrice) -> datetime:
@@ -42,10 +43,10 @@ def publish(db: Session) -> int:
         by_code.setdefault(r.product_code, []).append(r)
 
     platforms = {p.slug: p for p in db.scalars(select(Platform))}
-    name, slug, color = SHOPS
-    if slug not in platforms:
-        platforms[slug] = Platform(name=name, slug=slug, color=color)
-        db.add(platforms[slug])
+    for name, slug, color in (SHOPS, MANDI):
+        if slug not in platforms:
+            platforms[slug] = Platform(name=name, slug=slug, color=color)
+            db.add(platforms[slug])
     for p in platforms.values():
         p.delivery_fee = Decimal(0)                            # demo fees would be made-up numbers
     db.flush()

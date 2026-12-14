@@ -27,6 +27,9 @@ _WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
           "ek": 1, "do": 2, "teen": 3, "char": 4, "paanch": 5}
 _HINDI = {"doodh": "milk", "namak": "salt", "chai": "tea", "tel": "oil", "chawal": "rice", "sabun": "soap",
           "makhan": "butter", "aata": "atta", "dahi": "dahi", "biskut": "biscuits"}
+# Hindi names of produce and grain. Kept apart from _HINDI: "aloo" is also part of product names ("aloo bhujiya").
+PRODUCE = {"aloo": "potato", "alu": "potato", "pyaz": "onion", "pyaaz": "onion", "pyaj": "onion", "tamatar": "tomato",
+           "gehu": "wheat", "gehun": "wheat", "dhan": "paddy", "lahsun": "garlic", "adrak": "ginger"}
 # generic words people type -> words that appear in product names
 _GENERIC = {"biscuit": ["biscuits", "good day", "marie", "oreo", "fantasy"], "biscuits": ["biscuits", "good day", "marie", "oreo", "fantasy"],
             "chips": ["lays", "pringles", "mad angles", "kurkure"], "noodles": ["maggi", "noodles"],
@@ -34,6 +37,7 @@ _GENERIC = {"biscuit": ["biscuits", "good day", "marie", "oreo", "fantasy"], "bi
             "cold drink": ["coca-cola", "pepsi", "sprite", "maaza"], "juice": ["real fruit", "maaza"],
             "shampoo": ["shampoo"], "soap": ["pears", "dove"], "detergent": ["surf excel"], "toothpaste": ["colgate"], "coke": ["coca-cola"],
             "bread": ["bread"], "curd": ["dahi"], "ketchup": ["ketchup"], "jam": ["jam"], "dal": ["dal"]}
+_GENERIC.update({hindi: [english] for hindi, english in PRODUCE.items()})
 # where a plain staple word should be looked for first
 _AISLE = {"milk": "Dairy, Bread & Eggs", "bread": "Bakery & Biscuits", "salt": "Masala, Oil & More", "oil": "Masala, Oil & More",
           "atta": "Atta, Rice & Dal", "rice": "Atta, Rice & Dal", "tea": "Tea, Coffee & Health Drinks"}
