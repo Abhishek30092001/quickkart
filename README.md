@@ -5,10 +5,11 @@ A Next.js web app on a FastAPI + SQLAlchemy backend (SQLite for development, Pos
 | Task | What you get |
 |---|---|
 | 1. Price comparison | Search, product images, per-platform prices, discount, availability, delivery ETA, **lowest price highlighted**, last-updated, filter + sort, product matching across platforms, scheduled refresh |
+| Real prices | Dated prices recorded by shoppers (Blinkit, Zepto, Instamart, shops) from the open Open Prices database, matched by barcode |
 | Data extraction | JSON API client, BeautifulSoup and Playwright, demonstrated against a sandbox store that ships with the app |
 | AI feature | Smart shopping list: free text → products → cheapest way to order across platforms, delivery fees included |
 | 2. Multi-vendor marketplace | Customer / Vendor / Admin roles, vendor approval, product + inventory CRUD, cart + checkout, **vendor-wise order splitting, commission, settlement** |
-| 3. Backend & DB | 15 tables, REST + OpenAPI at `/docs`, JWT auth + RBAC, validation, error handling |
+| 3. Backend & DB | 16 tables, REST + OpenAPI at `/docs`, JWT auth + RBAC, validation, error handling |
 | 4. Delivery | `.env.example`, `Dockerfile`, `docker-compose.yml` (PostgreSQL), `render.yaml` |
 | 5. Explanation | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DATA_EXTRACTION.md](docs/DATA_EXTRACTION.md) |
 
@@ -38,6 +39,15 @@ http://localhost:3000.
 Demo logins (password `Password@123`): `customer@bpower-demo.com`, `techhub@bpower-demo.com` and
 `urbanstyle@bpower-demo.com` (approved vendors), `newshop@bpower-demo.com` (pending vendor), `admin@bpower-demo.com`.
 
+## Real prices
+The **Real prices** page shows what people actually paid or saw, taken from
+[Open Prices](https://prices.openfoodfacts.org) (crowdsourced, ODbL licence). The server downloads it in the
+background at start-up, at most once every 12 hours; an admin can also fetch it from the *price data* tab. It is
+kept in its own table and never mixed with the demo prices.
+
+These are **dated observations, not live prices**, and coverage is uneven. Turn it off by removing `open_prices`
+from `PRICE_SOURCES`.
+
 ## Data extraction demo
 With the app running:
 ```powershell
@@ -54,18 +64,18 @@ Open **Smart list** and type something like `2 milk, atta, tata salt, 4 maggi an
 cheapest split across platforms, the best single app and the fastest option.
 
 A built-in parser reads the list. To use a language model instead, set `LLM_API_URL`, `LLM_API_KEY` and
-`LLM_MODEL` (any OpenAI-compatible chat endpoint). The model only reads the text; products and prices always
-come from the database, and if the call fails the built-in parser takes over.
+`LLM_MODEL` (any OpenAI-compatible chat endpoint, including Google Gemini's; see `.env.example`). The model only reads the text; products and prices always
+come from the database. If the call fails, or after 20 calls in a minute, the built-in parser takes over.
 
 ## Layout
 ```
 backend/app/
   main.py  config.py  db.py  models.py  schemas.py  security.py  deps.py  seed.py  scheduler.py
-  routers/   auth  compare  shop  vendor  admin  assistant  demo_store
-  services/  matching (product matching)  ingest (upsert + history)  orders (split/commission/settle)  assistant
-  scrapers/  mock  http_json (API client)  html_parse (BeautifulSoup)  browser (Playwright)
+  routers/   auth  compare  shop  vendor  admin  assistant  observed  demo_store
+  services/  matching (product matching)  ingest (upsert + history)  orders (split/commission/settle)  assistant  observed
+  scrapers/  mock  http_json (API client)  html_parse (BeautifulSoup)  browser (Playwright)  open_prices
 frontend/
-  app/          one folder per page: compare, list, shop, cart, orders, login, vendor, admin
+  app/          one folder per page: compare, list, real, shop, cart, orders, login, vendor, admin
   components/   header, app state (auth, cart, theme), shared UI
   lib/          API client and data-loading hook
   public/       product images, web app manifest, service worker
@@ -95,8 +105,9 @@ photo fall back to SVG illustrations (`python tools/gen_images.py`). Platform ma
 not the companies' logos. Refresh missing photos with `python tools/fetch_product_images.py`.
 
 ## Honest scope notes
-- **Platform prices are mock data.** Blinkit/Zepto have no public API, forbid scraping and use bot protection;
-  this project does not circumvent that. The pipeline (matching, upsert, history, scheduler, retries) sits behind
+- **The comparison page and smart list use mock prices.** Blinkit's terms forbid automated collection and Zepto
+  challenges automated clients; this project does not circumvent either. Real data is limited to the dated
+  observations on the Real prices page. The pipeline (matching, upsert, history, scheduler, retries) sits behind
   a `PriceSource` interface, so a licensed or partner feed plugs in via `PRICE_SOURCES=feed` and `PRICE_FEEDS`.
 - Payments are a mock record (`captured`); the `payments` table is where a Razorpay/Stripe webhook would write.
 - The cart lives in the browser (localStorage); the server re-validates price, stock and vendor status at checkout.

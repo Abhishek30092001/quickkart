@@ -30,6 +30,9 @@ Price comparison
  product_prices(id, catalog_item_id→, platform_id→, platform_title, price, mrp, in_stock, delivery_minutes, source_url, last_updated)  UNIQUE(item, platform)
  price_history(id, catalog_item_id, platform_id, price, in_stock, recorded_at)  -- append on change only
  ingest_runs(id, source, started_at, finished_at, records, errors, message)     -- pipeline audit
+
+Real observations (Open Prices)
+ observed_prices(id, product_code, title, brand, quantity, platform, store, city, price, mrp, observed_on, source_url)
 ```
 `*` = unique. Money = `NUMERIC(12,2)` / `Decimal`, never float.
 
@@ -60,6 +63,7 @@ GET|POST /api/vendor/products   PUT|DELETE /api/vendor/products/{id}   GET /api/
 GET /api/admin/vendors  PATCH /api/admin/vendors/{id}   CRUD /api/admin/categories   GET /api/admin/products|orders
 PATCH /api/admin/products/{id}/active   DELETE /api/admin/products/{id}   POST /api/admin/settlements/run   POST /api/admin/refresh-prices   GET /api/admin/ingest-runs
 POST /api/assistant/shopping-list   POST /api/assistant/plan
+GET /api/observed                   POST /api/admin/refresh-real-prices
 ```
 
 ## Known gaps / what I'd do next

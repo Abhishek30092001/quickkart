@@ -12,6 +12,30 @@ This project **does not bypass bot protection, CAPTCHAs or ToS** – that is a l
 4. **Browser automation (Playwright) only where the site's terms/robots permit it** – e.g. a retailer who
    allows it, or your own staging site. Low rate, identified User-Agent, no evasion.
 
+## Real data: Open Prices
+What the sites themselves do not allow (checked December 2026):
+
+- **Blinkit** terms prohibit "any use of data mining, robots, or similar data gathering and extraction tools",
+  including for product listings and prices.
+- **Zepto** `robots.txt` allows product pages, but an identified automated request gets an AWS WAF challenge
+  (`202`, `x-amzn-waf-action: challenge`). Solving it would be exactly the bypass this project avoids.
+
+So real prices come from [Open Prices](https://prices.openfoodfacts.org), an open (ODbL), crowdsourced database
+with a public API, built from photos of price tags and receipts. It includes entries from Blinkit, Zepto and
+Instamart.
+
+| Step | Where |
+|---|---|
+| Page through the API (1 request/second, retry, backoff) | `scrapers/open_prices.py`, reusing `HttpJsonSource` |
+| Keep rows with a named product in INR; skip duplicates and bad records | `parse_observation` |
+| Upsert by source id, drop removed rows, keep old data if the source is down | `services/observed.py` |
+| Match the same product across sellers by **barcode** | `listing()` |
+| Refresh at most every 12 hours | `scheduler.py`; admin `POST /api/admin/refresh-real-prices` |
+
+Limits: the data is as fresh as the last person who recorded it, has no stock or delivery information, and few
+products have prices from more than one seller. It is therefore shown separately, with dates, and is not used
+to pick the cheapest basket.
+
 ## What is implemented (`backend/app/scrapers`)
 | Skill in the brief | Where |
 |---|---|
