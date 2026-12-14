@@ -4,10 +4,10 @@ A Next.js web app on a FastAPI + SQLAlchemy backend (SQLite for development, Pos
 
 | Task | What you get |
 |---|---|
-| 1. Price comparison | Search, product images, per-platform prices, discount, availability, delivery ETA, **lowest price highlighted**, last-updated, filter + sort, product matching across platforms, scheduled refresh |
+| 1. Price comparison | Real recorded prices; search, product images, per-platform prices, discount, availability, delivery ETA, **lowest price highlighted**, last-updated, filter + sort, product matching across platforms, scheduled refresh |
 | Real prices | Dated prices recorded by shoppers (Blinkit, Zepto, Instamart, shops) from the open Open Prices database, matched by barcode |
 | Data extraction | JSON API client, BeautifulSoup and Playwright, demonstrated against a sandbox store that ships with the app |
-| AI features | Smart shopping list (free text → cheapest basket) and a chatbot that answers from the site's data |
+| AI features | Smart shopping list (free text → lowest recorded price per item) and a chatbot that answers from the site's data |
 | Location | Real prices by city, with "Near me" |
 | Admin dashboard | Sales chart, orders, vendors, registrations, payouts, price-source health, CSV report |
 | 2. Multi-vendor marketplace | Customer / Vendor / Admin roles, vendor approval, product + inventory CRUD, cart + checkout, **vendor-wise order splitting, commission, settlement** |
@@ -41,19 +41,25 @@ http://localhost:3000.
 Demo logins (password `Password@123`): `customer@bpower-demo.com`, `techhub@bpower-demo.com` and
 `urbanstyle@bpower-demo.com` (approved vendors), `newshop@bpower-demo.com` (pending vendor), `admin@bpower-demo.com`.
 
-## Real prices
-The **Real prices** page shows what people actually paid or saw, taken from
-[Open Prices](https://prices.openfoodfacts.org) (crowdsourced, ODbL licence). The server downloads it in the
-background at start-up, at most once every 12 hours; an admin can also fetch it from the *price data* tab. It is
-kept in its own table and never mixed with the demo prices.
+## Where the prices come from
+By default every comparison price is **real**: recorded by shoppers from price tags and receipts, taken from
+[Open Prices](https://prices.openfoodfacts.org) (crowdsourced, ODbL licence). The server downloads them at
+start-up, at most once every 12 hours, and builds the catalogue from them: one product per barcode, the latest
+price per platform (Blinkit, Zepto, Swiggy Instamart, shops). The **Real prices** page lists every store and city.
 
-These are **dated observations, not live prices**, and coverage is uneven. Turn it off by removing `open_prices`
-from `PRICE_SOURCES`.
+Know the limits before relying on it:
+
+- Prices are **dated observations, not live**. Some are more than a year old.
+- Very few products have prices from two platforms, so there is little to compare.
+- There is no delivery time, delivery fee or stock information, so none is shown.
+
+`PRICE_SOURCES=mock` switches to made-up demo prices (with the sample products of the assignment, delivery times
+and stock), which is useful for showing how comparison behaves with complete data. `PRICE_SOURCES=feed` with
+`PRICE_FEEDS` reads approved partner APIs.
 
 ## Location
 On **Real prices**, pick a city or press **Near me**. The browser compares your position with the cities in the
-data; the position is not sent to the server. The choice is also used by the chatbot. Demo comparison prices have
-no location.
+data; the position is not sent to the server. The choice is also used by the chatbot.
 
 ## Chatbot
 The 💬 button answers questions such as `Maggi ka rate kya hai?`. It looks up matching rows in the database and
@@ -61,8 +67,9 @@ asks the language model to answer only from them; without a model it replies fro
 Questions are sent to the configured AI provider.
 
 ## Admin dashboard
-Sign in as `admin@bpower-demo.com`. With `SEED_DEMO_ORDERS=1` a month of sample customers and orders is created
-when the database has no orders yet; the dashboard says how many of them are samples.
+Sign in as `admin@bpower-demo.com`. It shows the orders placed on this site. For a demonstration,
+`SEED_DEMO_ORDERS=1` creates a month of made-up customers and orders (only when there are none), and the
+dashboard says so.
 
 ## Data extraction demo
 With the app running:
@@ -73,11 +80,12 @@ With the app running:
 ```
 It collects the same prices three ways (paginated JSON API with rate limiting, server-rendered HTML,
 JavaScript-rendered page), skips a path that `robots.txt` disallows, and with `--save` loads the result into the
-database.
+database. Saving needs `PRICE_SOURCES=mock`, because the demo store's prices are made up.
 
 ## Smart shopping list
 Open **Smart list** and type something like `2 milk, atta, tata salt, 4 maggi and toothpaste`. It returns the
-cheapest split across platforms, the best single app and the fastest option.
+lowest recorded price for each item, with the store and date. With complete data (demo or feed) it also compares
+the cheapest split, the best single app and the fastest option.
 
 A built-in parser reads the list. To use a language model instead, set `LLM_API_URL`, `LLM_API_KEY` and
 `LLM_MODEL` (any OpenAI-compatible chat endpoint, including Google Gemini's; see `.env.example`). The model only reads the text; products and prices always
@@ -121,10 +129,10 @@ photo fall back to SVG illustrations (`python tools/gen_images.py`). Platform ma
 not the companies' logos. Refresh missing photos with `python tools/fetch_product_images.py`.
 
 ## Honest scope notes
-- **The comparison page and smart list use mock prices.** Blinkit's terms forbid automated collection and Zepto
-  challenges automated clients; this project does not circumvent either. Real data is limited to the dated
-  observations on the Real prices page. The pipeline (matching, upsert, history, scheduler, retries) sits behind
-  a `PriceSource` interface, so a licensed or partner feed plugs in via `PRICE_SOURCES=feed` and `PRICE_FEEDS`.
+- **No live Blinkit or Zepto prices.** Blinkit's terms forbid automated collection and Zepto challenges automated
+  clients; this project does not circumvent either. The pipeline (matching, upsert, history, scheduler, retries)
+  sits behind a `PriceSource` interface, so a licensed or partner feed plugs in.
+- Marketplace vendors and products are sample entries until real sellers register.
 - Payments are a mock record (`captured`); the `payments` table is where a Razorpay/Stripe webhook would write.
 - The cart lives in the browser (localStorage); the server re-validates price, stock and vendor status at checkout.
 - Schema is created with `create_all` for the demo; use Alembic migrations in production.

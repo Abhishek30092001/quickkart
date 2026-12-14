@@ -61,6 +61,10 @@ Real observations (Open Prices)
 11. **Dashboard.** One endpoint returns everything, grouped by Indian calendar day, with each figure compared to
     the period before it. Aggregation is in Python to behave the same on SQLite and PostgreSQL.
 
+12. **Real-data catalogue.** With `PRICE_SOURCES=open_prices` the catalogue is rebuilt from `observed_prices`
+    after every sync (`services/publish.py`): barcode is the match key, item ids stay stable, delivery fees are zero
+    because none are known.
+
 ## API (full list at /docs)
 ```
 POST /api/auth/register | /register-vendor | /login      GET /api/auth/me

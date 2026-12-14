@@ -33,9 +33,11 @@ merged, for example Gurgaon → Gurugram).
 | Match the same product across sellers by **barcode** | `listing()` |
 | Refresh at most every 12 hours | `scheduler.py`; admin `POST /api/admin/refresh-real-prices` |
 
+In the default mode `services/publish.py` turns these observations into the comparison catalogue (one item per
+barcode, latest price per platform, earlier ones as price history).
+
 Limits: the data is as fresh as the last person who recorded it, has no stock or delivery information, and few
-products have prices from more than one seller. It is therefore shown separately, with dates, and is not used
-to pick the cheapest basket.
+products have prices from more than one platform. Every price is therefore shown with its date and place.
 
 ## What is implemented (`backend/app/scrapers`)
 | Skill in the brief | Where |
