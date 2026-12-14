@@ -114,8 +114,9 @@ All settings are environment variables – see `.env.example`. Secrets are never
 `render.yaml` is a Render blueprint (web service from the `Dockerfile` plus PostgreSQL). Any Docker host works:
 set `DATABASE_URL`, a long random `JWT_SECRET` and, optionally, `PORT`.
 
-`SEED_DEMO_DATA=1` creates the demo accounts above, **including an admin with a public password**. Use it only
-for a throwaway demo.
+`SEED_DEMO_DATA=1` creates the demo accounts above. Their password is public, so set `ADMIN_PASSWORD` to give the
+admin account a private one (the Render blueprint generates it; read it under the service's **Environment** tab).
+It is applied when the accounts are first created. Use demo accounts only for a demonstration.
 
 ## Mobile
 The web app is responsive and installable as a Progressive Web App ("Add to home screen"; needs HTTPS or

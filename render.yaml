@@ -1,11 +1,13 @@
 # Render blueprint: New + -> Blueprint -> pick this repository.
 databases:
   - name: bpower-db
+    region: singapore
     plan: free
 
 services:
   - type: web
     name: bpower
+    region: singapore
     runtime: docker
     plan: free
     healthCheckPath: /api/platforms
@@ -19,6 +21,9 @@ services:
       # Creates demo accounts with a public password. Set to "0" for anything real.
       - key: SEED_DEMO_DATA
         value: "1"
+      # password of admin@bpower-demo.com: read it under the service's Environment tab
+      - key: ADMIN_PASSWORD
+        generateValue: true
       - key: SEED_DEMO_ORDERS
         value: "0"
       # optional AI parser: set these in the Render dashboard

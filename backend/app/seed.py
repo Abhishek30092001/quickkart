@@ -43,7 +43,8 @@ def seed(db: Session) -> None:
     cats = {n: Category(name=n, slug=n.lower().replace(" & ", "-").replace(" ", "-")) for n in CATEGORIES}
     db.add_all(cats.values())
     pw_hash = hash_password(PW)      # one hash reused: scrypt is deliberately slow
-    admin = User(email="admin@bpower-demo.com", name="Admin", role="admin", password_hash=pw_hash)
+    admin = User(email="admin@bpower-demo.com", name="Admin", role="admin",
+                 password_hash=hash_password(settings.ADMIN_PASSWORD) if settings.ADMIN_PASSWORD else pw_hash)
     cust = User(email="customer@bpower-demo.com", name="Asha Customer", role="customer", password_hash=pw_hash)
     u1 = User(email="techhub@bpower-demo.com", name="Tech Hub Owner", role="vendor", password_hash=pw_hash)
     u2 = User(email="urbanstyle@bpower-demo.com", name="Urban Style Owner", role="vendor", password_hash=pw_hash)

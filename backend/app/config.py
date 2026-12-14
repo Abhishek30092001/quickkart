@@ -34,6 +34,8 @@ class Settings:
     # Permitted partner / licensed feeds (JSON APIs) for the "feed" source: "blinkit=https://...,zepto=https://..."
     PRICE_FEEDS: dict[str, str] = dict(p.strip().split("=", 1) for p in os.getenv("PRICE_FEEDS", "").split(",") if "=" in p)
     PRICE_FEED_API_KEY: str = os.getenv("PRICE_FEED_API_KEY", "")
+    # private password for the seeded admin account; empty means the public demo password
+    ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "")
     SEED_DEMO_DATA: bool = _bool("SEED_DEMO_DATA", "1")
     # sample customers and a month of orders, so the admin dashboard has something to show
     SEED_DEMO_ORDERS: bool = _bool("SEED_DEMO_ORDERS", "0")

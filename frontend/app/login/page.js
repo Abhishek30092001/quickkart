@@ -32,7 +32,7 @@ export default function Login() {
           <label>Email<input name="email" type="email" required autoComplete="username" /></label>
           <label>Password<input name="password" type="password" required autoComplete="current-password" /></label>
           <button>Sign in</button><span className="err">{errors.login}</span>
-          <p className="mut">Demo (password <code>Password@123</code>): customer@bpower-demo.com · techhub@bpower-demo.com (vendor) · admin@bpower-demo.com</p>
+          <p className="mut">Demo (password <code>Password@123</code>): customer@bpower-demo.com · techhub@bpower-demo.com (vendor). Admin: admin@bpower-demo.com (hosted sites use a private password).</p>
         </form>
         <form className="card stack" id="rf" onSubmit={signUp}>
           <h2 style={{ margin: 0 }}>Create account</h2>
