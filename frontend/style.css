@@ -81,17 +81,17 @@ button.sm{padding:5px 11px;font-size:13px;border-radius:9px}
 
 /* ------------------------------------------------ 3D tilt */
 [data-tilt]{position:relative;transform-style:preserve-3d;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--s,1));
-  transition:transform .45s var(--ease),box-shadow .3s var(--ease);will-change:transform}
+  transition:transform .45s var(--ease),box-shadow .3s var(--ease)}
 [data-tilt].is-tilting{--s:1.035;transition:transform .07s linear,box-shadow .2s;box-shadow:var(--shadow-hi)}
 .glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3;
   background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.55),rgba(255,255,255,0) 55%);mix-blend-mode:soft-light}
 .is-tilting>.glare,.is-tilting .glare{opacity:1}
-.pop{transform:translateZ(36px)}
+.pop{transition:transform .3s var(--ease)}.is-tilting .pop{transform:translateZ(36px)}   /* 3D layers only while hovered */
 
 /* ------------------------------------------------ cards */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);transition:box-shadow .25s,border-color .25s}
 .reveal{animation:fadeUp .55s var(--ease) backwards;animation-delay:calc(var(--i,0)*45ms)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;perspective:1200px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
 .pcard{padding:12px;display:flex;flex-direction:column;gap:2px}
 .pcard:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--line))}
 .media{border-radius:12px;overflow:hidden;background:var(--card2);aspect-ratio:1/1;position:relative}
@@ -212,5 +212,14 @@ code{background:var(--bg2);padding:1px 6px;border-radius:6px;font-size:13px}
 .mrow.oos{opacity:.55}.mrow.oos .mn{text-decoration:line-through}
 .pc-foot{margin:4px 4px 0;font-size:12px}
 .foot{max-width:1200px;margin:0 auto;padding:0 24px 40px;color:var(--mut);font-size:12px;text-align:center}
-@media(max-width:560px){.pgrid{grid-template-columns:1fr 1fr;gap:10px}.pc h3{font-size:13.5px}.mrow .eta{display:none}.tiles{grid-template-columns:repeat(4,1fr)}}
+.pgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,262px),1fr))}
+.pc{min-width:0}
+h1 .badge,h1 .mut{letter-spacing:normal}
+@media(max-width:560px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.tile{min-width:0;font-size:11.5px}
+  nav{margin-left:0;width:100%;justify-content:flex-start}nav a{padding:6px 7px;font-size:13px;white-space:nowrap}nav .icon{padding:6px}}
 .tile:hover,.tile:active{box-shadow:none;filter:none}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.two>*,#pane,#pane>*,.card{min-width:0}
+.overflow,#pane>.card{overflow-x:auto}
+.two label{min-width:0}
+@media(hover:none){[data-tilt]{transform:none;transform-style:flat}}
