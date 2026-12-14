@@ -1,0 +1,9 @@
+.git
+.venv
+.env
+*.db
+*.log
+**/__pycache__
+frontend/node_modules
+frontend/.next
+frontend/out

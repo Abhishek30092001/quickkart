@@ -1,0 +1,30 @@
+# Local production-like run with PostgreSQL:  docker compose up --build  ->  http://localhost:8080
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bpower
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bpower-local}
+      POSTGRES_DB: bpower
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bpower -d bpower"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://bpower:${POSTGRES_PASSWORD:-bpower-local}@db:5432/bpower
+      JWT_SECRET: ${JWT_SECRET:-local-only-secret-change-before-deploying}
+      SEED_DEMO_DATA: "1"
+    ports:
+      - "${WEB_PORT:-8080}:8000"
+
+volumes:
+  pgdata:

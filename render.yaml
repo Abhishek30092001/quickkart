@@ -1,0 +1,21 @@
+# Render blueprint: New + -> Blueprint -> pick this repository.
+databases:
+  - name: bpower-db
+    plan: free
+
+services:
+  - type: web
+    name: bpower
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/platforms
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bpower-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      # Creates demo accounts with a public password. Set to "0" for anything real.
+      - key: SEED_DEMO_DATA
+        value: "1"
