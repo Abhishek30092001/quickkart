@@ -1,60 +1,104 @@
 # B-POWER – Quick-Commerce Price Comparison + Multi-Vendor Marketplace
 
-One FastAPI service (REST API + static frontend) covering the assessment:
+A Next.js web app on a FastAPI + SQLAlchemy backend (SQLite for development, PostgreSQL in production).
 
 | Task | What you get |
 |---|---|
-| 1. Price comparison | Search, per-platform prices, discount, availability, delivery ETA, **lowest price highlighted**, last-updated, filter + sort, product matching across platforms, scheduled refresh, resilient ingestion pipeline |
+| 1. Price comparison | Search, product images, per-platform prices, discount, availability, delivery ETA, **lowest price highlighted**, last-updated, filter + sort, product matching across platforms, scheduled refresh |
+| Data extraction | JSON API client, BeautifulSoup and Playwright, demonstrated against a sandbox store that ships with the app |
+| AI feature | Smart shopping list: free text → products → cheapest way to order across platforms, delivery fees included |
 | 2. Multi-vendor marketplace | Customer / Vendor / Admin roles, vendor approval, product + inventory CRUD, cart + checkout, **vendor-wise order splitting, commission, settlement** |
 | 3. Backend & DB | 15 tables, REST + OpenAPI at `/docs`, JWT auth + RBAC, validation, error handling |
-| 4. Delivery | Feature-wise commits, README, `.env.example` for configuration, `Dockerfile` for deployment |
-| 5. Explanation | See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DATA_EXTRACTION.md](docs/DATA_EXTRACTION.md) |
+| 4. Delivery | `.env.example`, `Dockerfile`, `docker-compose.yml` (PostgreSQL), `render.yaml` |
+| 5. Explanation | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DATA_EXTRACTION.md](docs/DATA_EXTRACTION.md) |
 
 ## Run it
+
+Needs Python 3.12+ and Node.js 20+.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\pip install -r backend\requirements.txt
 copy .env.example .env
-cd backend
-..\.venv\Scripts\python -m uvicorn app.main:app --reload
+
+cd frontend
+npm install
+npm run build        # static site in frontend/out, served by FastAPI
+
+cd ..\backend
+..\.venv\Scripts\python -m uvicorn app.main:app
 ```
 Open http://localhost:8000 (app) · http://localhost:8000/docs (interactive API docs).
 
+**Frontend development:** keep the API running on :8000 and run `npm run dev` in `frontend/`, then open
+http://localhost:3000.
+
+**With PostgreSQL (needs Docker):** `docker compose up --build`, then open http://localhost:8080.
+
 Demo logins (password `Password@123`): `customer@bpower-demo.com`, `techhub@bpower-demo.com` and
 `urbanstyle@bpower-demo.com` (approved vendors), `newshop@bpower-demo.com` (pending vendor), `admin@bpower-demo.com`.
+
+## Data extraction demo
+With the app running:
+```powershell
+.\.venv\Scripts\pip install -r backend\requirements-scraper.txt
+.\.venv\Scripts\python -m playwright install chromium        # or add --channel msedge below to use Edge
+.\.venv\Scripts\python tools\demo_extraction.py --save
+```
+It collects the same prices three ways (paginated JSON API with rate limiting, server-rendered HTML,
+JavaScript-rendered page), skips a path that `robots.txt` disallows, and with `--save` loads the result into the
+database.
+
+## Smart shopping list
+Open **Smart list** and type something like `2 milk, atta, tata salt, 4 maggi and toothpaste`. It returns the
+cheapest split across platforms, the best single app and the fastest option.
+
+A built-in parser reads the list. To use a language model instead, set `LLM_API_URL`, `LLM_API_KEY` and
+`LLM_MODEL` (any OpenAI-compatible chat endpoint). The model only reads the text; products and prices always
+come from the database, and if the call fails the built-in parser takes over.
 
 ## Layout
 ```
 backend/app/
   main.py  config.py  db.py  models.py  schemas.py  security.py  deps.py  seed.py  scheduler.py
-  routers/   auth  compare  shop  vendor  admin
-  services/  matching (product matching)  ingest (upsert + history)  orders (split/commission/settle)
-  scrapers/  mock  http_json (API client)  html_parse (BeautifulSoup)
-frontend/        index.html, app.js, style.css, img/  (vanilla JS, no build step; light/dark theme, 3D tilt cards)
-tools/           fetch_product_images.py (product photos), gen_images.py (fallback illustrations)
-docs/            ARCHITECTURE, DATA_EXTRACTION
+  routers/   auth  compare  shop  vendor  admin  assistant  demo_store
+  services/  matching (product matching)  ingest (upsert + history)  orders (split/commission/settle)  assistant
+  scrapers/  mock  http_json (API client)  html_parse (BeautifulSoup)  browser (Playwright)
+frontend/
+  app/          one folder per page: compare, list, shop, cart, orders, login, vendor, admin
+  components/   header, app state (auth, cart, theme), shared UI
+  lib/          API client and data-loading hook
+  public/       product images, web app manifest, service worker
+tools/          demo_extraction.py, fetch_product_images.py, gen_images.py
+docs/           ARCHITECTURE, DATA_EXTRACTION
 ```
 
 ## Configuration
 All settings are environment variables – see `.env.example`. Secrets are never committed (`.env` is git-ignored).
 
 ## Deploy
-`Dockerfile` included. Set `DATABASE_URL` to Postgres/Supabase, a real `JWT_SECRET`, `SEED_DEMO_DATA=0`,
-then run on Render / Railway / Fly (`PORT` is honoured). The frontend is served by the same service.
+`render.yaml` is a Render blueprint (web service from the `Dockerfile` plus PostgreSQL). Any Docker host works:
+set `DATABASE_URL`, a long random `JWT_SECRET` and, optionally, `PORT`.
+
+`SEED_DEMO_DATA=1` creates the demo accounts above, **including an admin with a public password**. Use it only
+for a throwaway demo.
+
+## Mobile
+The web app is responsive and installable as a Progressive Web App ("Add to home screen"; needs HTTPS or
+localhost). There is no native app; a React Native client could use the same REST API.
 
 ## Product images
 The demo catalogue has 59 products in 12 categories. Most have real packaging photos from
 [Open Food Facts](https://world.openfoodfacts.org) (CC BY-SA), credited per image in
-[frontend/img/ATTRIBUTION.md](frontend/img/ATTRIBUTION.md). Products without a usable photo fall back to
-SVG illustrations (`python tools/gen_images.py`). Platform marks are styled initial badges, not the
-companies' logos. Refresh missing photos with `python tools/fetch_product_images.py`.
+[frontend/public/static/img/ATTRIBUTION.md](frontend/public/static/img/ATTRIBUTION.md). Products without a usable
+photo fall back to SVG illustrations (`python tools/gen_images.py`). Platform marks are styled initial badges,
+not the companies' logos. Refresh missing photos with `python tools/fetch_product_images.py`.
 
 ## Honest scope notes
-- **Prices are mock data by default.** Blinkit/Zepto have no public API, forbid scraping and use bot protection;
-  this project does not circumvent that. It ships the full pipeline (matching, upsert, history, scheduler,
-  retries) behind a `PriceSource` interface so a licensed/partner feed plugs in via `PRICE_FEED_URL`.
+- **Platform prices are mock data.** Blinkit/Zepto have no public API, forbid scraping and use bot protection;
+  this project does not circumvent that. The pipeline (matching, upsert, history, scheduler, retries) sits behind
+  a `PriceSource` interface, so a licensed or partner feed plugs in via `PRICE_SOURCES=feed` and `PRICE_FEEDS`.
 - Payments are a mock record (`captured`); the `payments` table is where a Razorpay/Stripe webhook would write.
 - The cart lives in the browser (localStorage); the server re-validates price, stock and vendor status at checkout.
 - Schema is created with `create_all` for the demo; use Alembic migrations in production.
-- Not built yet: the React/Next.js frontend and mobile app (the REST API is ready for both).
+- There is no automated test suite in the repository.

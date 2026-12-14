@@ -1,10 +1,13 @@
 # Architecture & database
 
 ```
-Browser (vanilla JS SPA)  ──REST/JSON + JWT──►  FastAPI  ──SQLAlchemy──►  SQLite (dev) / PostgreSQL / Supabase
+Browser (Next.js / React)  ──REST/JSON + JWT──►  FastAPI  ──SQLAlchemy──►  SQLite (dev) / PostgreSQL / Supabase
                                                   │
                       scheduler (asyncio) ──► PriceSource(s) ──► matching ──► upsert ──► product_prices + price_history
 ```
+The frontend is exported as static files (`next build`) and served by FastAPI, so there is one service to deploy
+and no CORS setup. In development `npm run dev` proxies `/api` to FastAPI.
+
 Layering: `routers` (HTTP, auth, validation) → `services` (business rules, transactions) → `models`. Routers never contain checkout/commission maths.
 
 ## Tables
@@ -43,6 +46,11 @@ Price comparison
 7. **Auth/RBAC.** scrypt password hashes, JWT (HS256) with role claim, `require_role()` dependency; role is re-read from DB each request. Vendors must be `approved` to touch products (`approved_vendor` dependency). Other users' orders return 404, not 403, to avoid leaking existence.
 8. **Validation/errors.** Pydantic bounds on every input (price > 0, qty 1..100, email, URL scheme); uniform `422 {detail, errors:[{field,message}]}`; 409 for conflicts; DB errors → generic 500 (logged, not leaked).
 
+9. **Smart shopping list.** `parse` (rules, or an LLM if configured) → `match` against the catalogue → `optimise`.
+   With 4 platforms there are only 15 combinations, so it tries all of them: buy each item at the cheapest platform
+   in the combination, add each used platform's delivery fee, keep the lowest total. Exact, not heuristic. LLM output
+   is clamped and validated, and never supplies a price.
+
 ## API (full list at /docs)
 ```
 POST /api/auth/register | /register-vendor | /login      GET /api/auth/me
@@ -50,10 +58,11 @@ GET  /api/platforms  /compare/search  /compare/categories  /compare/items/{id}/h
 GET  /api/categories  /products  /products/{id}            POST /api/orders   GET /api/orders[/{id}]
 GET|POST /api/vendor/products   PUT|DELETE /api/vendor/products/{id}   GET /api/vendor/orders   PATCH /api/vendor/orders/{id}/status   GET /api/vendor/earnings
 GET /api/admin/vendors  PATCH /api/admin/vendors/{id}   CRUD /api/admin/categories   GET /api/admin/products|orders
-PATCH /api/admin/products/{id}/active   POST /api/admin/settlements/run   POST /api/admin/refresh-prices   GET /api/admin/ingest-runs
+PATCH /api/admin/products/{id}/active   DELETE /api/admin/products/{id}   POST /api/admin/settlements/run   POST /api/admin/refresh-prices   GET /api/admin/ingest-runs
+POST /api/assistant/shopping-list   POST /api/assistant/plan
 ```
 
 ## Known gaps / what I'd do next
 Alembic migrations · refresh tokens + password reset · real payment gateway + webhooks · server-side cart ·
-image upload (S3/Supabase Storage) · Next.js frontend + React Native app on this same API · pg_trgm search ·
+image upload (S3/Supabase Storage) · React Native app on this same API · pg_trgm search ·
 rate limiting on auth routes · pagination on vendor/admin lists · automated tests + CI.

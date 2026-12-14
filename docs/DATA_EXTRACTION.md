@@ -20,11 +20,26 @@ This project **does not bypass bot protection, CAPTCHAs or ToS** – that is a l
 | Rate limits | client-side `min_interval` between calls; honours `Retry-After` |
 | Error handling | retry + exponential backoff + jitter on 429/5xx/network; 4xx fails fast; one bad row never aborts a run; every run is audited in `ingest_runs` |
 | BeautifulSoup | `html_parse.py` – schema.org JSON-LD first (stable), card selectors as fallback |
-| Playwright | Not wired in by default. Same `PriceSource` interface: launch → `page.goto` → read network JSON/JSON-LD → yield `RawOffer`. Run only on permitted targets. |
+| Playwright | `browser.py` – `PlaywrightSource`: checks `robots.txt`, renders the page, clicks "load more" to the end, parses the cards. Stops on 4xx or a CAPTCHA |
 | Scheduled refresh | `scheduler.py` asyncio loop (`REFRESH_INTERVAL_MINUTES`), manual trigger `POST /api/admin/refresh-prices`. Swap for Celery/cron – `refresh_prices()` is the single entry point |
 | Product matching | `services/matching.py` (below) |
 | Delivery time as part of price | `product_prices.delivery_minutes` + `platforms.delivery_fee`; API returns `landed_price`, `fastest_platform`; sort by `fastest` |
 | Price changes | `product_prices` = latest row; `price_history` appended **only on change** |
+
+## Demo store: a target we are allowed to scrape
+`routers/demo_store.py` serves a small storefront per platform so every technique can be run and explained
+end to end without touching anyone else's site.
+
+| URL | Shows |
+|---|---|
+| `/demo-store/{blinkit\|zepto}/api/products` | cursor pagination, `429` with `Retry-After` above 4 requests/second |
+| `/demo-store/{platform}/html` | server-rendered cards with `rel=next` links → BeautifulSoup |
+| `/demo-store/{platform}/app` | cards drawn by JavaScript, with a "load more" button → Playwright |
+| `/robots.txt` | allows `/demo-store/`, disallows `/demo-store/private/` and `/api/` |
+
+`tools/demo_extraction.py` runs all three against it (see the README). Which technique to choose: use a JSON API
+when there is one (stable, small, structured); parse HTML when the data is in the page source; use a browser only
+when JavaScript builds the page, since it is the slowest and most fragile.
 
 ## Product matching
 `"Amul Milk 500ml"`, `"Amul Milk (500 ml)"`, `"AMUL  Milk 500 ML"` → same item:
