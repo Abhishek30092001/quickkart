@@ -1,6 +1,7 @@
 import './globals.css';
 import AppProvider from '@/components/AppProvider';
 import Header from '@/components/Header';
+import ChatWidget from '@/components/ChatWidget';
 
 export const metadata = {
   title: 'B-POWER · Compare & Shop',
@@ -21,9 +22,10 @@ export default function RootLayout({ children }) {
         <AppProvider>
           <Header />
           <main id="app">{children}</main>
-          <footer className="foot">Prices shown are demo data. Product photos © their owners via{' '}
+          <footer className="foot">Comparison prices are demo data; recorded prices are dated and labelled. Product photos © their owners via{' '}
             <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener noreferrer">Open Food Facts</a> contributors (CC BY-SA);
             brand names belong to their respective owners.</footer>
+          <ChatWidget />
         </AppProvider>
       </body>
     </html>

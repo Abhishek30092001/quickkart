@@ -88,6 +88,22 @@ def _llm_allowed() -> bool:
     return True
 
 
+def llm_chat(system: str, messages: list[dict], client: httpx.Client | None = None) -> str | None:
+    """One chat completion, or None when no model is configured, the call cap is hit, or the call fails."""
+    if not (settings.LLM_API_URL and settings.LLM_API_KEY and settings.LLM_MODEL and _llm_allowed()):
+        return None
+    try:
+        client = client or httpx.Client(timeout=20)
+        r = client.post(settings.LLM_API_URL, headers={"Authorization": f"Bearer {settings.LLM_API_KEY}"},
+                        json={"model": settings.LLM_MODEL, "temperature": 0.2,
+                              "messages": [{"role": "system", "content": system}, *messages]})
+        r.raise_for_status()
+        return (r.json()["choices"][0]["message"]["content"] or "").strip() or None
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError) as e:
+        log.warning("LLM chat failed: %s", e)
+        return None
+
+
 def parse(text: str) -> tuple[list[tuple[str, int]], str]:
     if settings.LLM_API_URL and settings.LLM_API_KEY and settings.LLM_MODEL and _llm_allowed():
         try:

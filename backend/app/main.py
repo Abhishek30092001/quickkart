@@ -11,8 +11,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from . import scheduler
 from .config import settings
 from .db import Base, SessionLocal, engine
-from .routers import admin, assistant, auth, compare, demo_store, observed, shop, vendor
-from .seed import seed
+from .routers import admin, assistant, auth, chat, compare, demo_store, observed, shop, vendor
+from .seed import seed, seed_demo_orders
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -23,6 +23,8 @@ async def lifespan(app: FastAPI):
     if settings.SEED_DEMO_DATA:
         with SessionLocal() as db:
             seed(db)
+            if settings.SEED_DEMO_ORDERS:
+                seed_demo_orders(db)
     task = asyncio.create_task(scheduler.loop()) if settings.REFRESH_INTERVAL_MINUTES > 0 else None
     yield
     if task:
@@ -44,7 +46,7 @@ async def db_handler(_: Request, exc: SQLAlchemyError):
     return JSONResponse({"detail": "Database error"}, status_code=500)
 
 
-for r in (auth.router, compare.router, assistant.router, observed.router, shop.router, vendor.router, admin.router):
+for r in (auth.router, compare.router, assistant.router, chat.router, observed.router, shop.router, vendor.router, admin.router):
     app.include_router(r)
 if settings.ENABLE_DEMO_STORE:
     app.include_router(demo_store.router)
