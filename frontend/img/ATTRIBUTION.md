@@ -1,0 +1,46 @@
+# Image attribution
+
+Product photos come from [Open Food Facts](https://world.openfoodfacts.org) contributors and are licensed CC BY-SA 3.0. Source per image:
+
+- Parle-G Biscuits 250g — Parle / Parle-G 250g — https://world.openfoodfacts.org/product/8901719123870
+- Britannia Good Day Cashew 200g — Britannia / Good Day Cashew Cookies — https://world.openfoodfacts.org/product/8901063093287
+- Britannia Marie Gold 250g — Britannia / Marie Gold — https://world.openfoodfacts.org/product/8901063023901
+- Red Label Tea 500g — Brooke Bond / Red Label — https://world.openfoodfacts.org/product/8901030876998
+- Nescafe Classic 50g — Nescafé / Nescafe Classic Instant coffee — https://world.openfoodfacts.org/product/89009949
+- Bru Instant Coffee 100g — BRU / bru coffee — https://world.openfoodfacts.org/product/8901030625381
+- Bournvita 500g — Bournvita, Cadbury / Cadbury Bournvita 500g pet — https://world.openfoodfacts.org/product/7622202026423
+- Horlicks 500g — Horlicks / Horlicks Classic Malt 500g pet — https://world.openfoodfacts.org/product/8901030976032
+- Aashirvaad Atta 5kg — Aashirvaad / Aashirvaad Superior MP Atta — https://world.openfoodfacts.org/product/8909081001567
+- India Gate Basmati Rice 1kg — KRBL limited / India gate super Basmati rice 1.5 kg — https://world.openfoodfacts.org/product/0690225101103
+- Daawat Rozana Basmati Rice 1kg — Daawat / Daawat pulav basmati rice 1kg — https://world.openfoodfacts.org/product/8901537074231
+- Fortune Oil 1L — fortune / fortune sun lite sunflower oil 15 litre — https://world.openfoodfacts.org/product/8906007280310
+- Saffola Gold Oil 1L — Saffola / Saffola Gold 1 Ltr pouch — https://world.openfoodfacts.org/product/8901088017381
+- Tata Salt 1kg — Tata / Tata Salt — https://world.openfoodfacts.org/product/8904043901015
+- Everest Tikhalal Chilli Powder 100g — Everest / EVEREST Tikhalal Red Chilli Powder — https://world.openfoodfacts.org/product/8901786391011
+- Kissan Fresh Tomato Ketchup 950g — Kissan / Kissan Fresh Tomato Ketchup — https://world.openfoodfacts.org/product/8901030653407
+- Nutella Hazelnut Spread 350g — Ferrero / Nutella 350g — https://world.openfoodfacts.org/product/7898024394181
+- Kissan Mixed Fruit Jam 500g — Hindustan Unilever Limited, Kissan / Mixed Fruit Jam — https://world.openfoodfacts.org/product/8901030831706
+- Sundrop Peanut Butter 462g — Sundrop / Peanut Butter Regular — https://world.openfoodfacts.org/product/8901512881106
+- Dettol Handwash 200ml — Dettol / Dettol Liquid Handwash — https://world.openfoodfacts.org/product/8901396324584
+- Dove Cream Beauty Bar 100g — Dove / Dove Cream Beauty Bar — https://world.openfoodfacts.org/product/8901030795589
+- Head & Shoulders Anti Dandruff Shampoo 340ml — Heads and shoulders / Smooth and silky heads and shoulders anti dandruff shampoo — https://world.openfoodfacts.org/product/4987176038388
+- Harpic Toilet Cleaner 500ml — Harpic / harpic — https://world.openfoodfacts.org/product/8901396151005
+- Oreo Original 120g — Cookies with cocoa and vanilla flavored cream filling Oreo Original — https://world.openfoodfacts.org/product/7622210653031
+- Nestle KitKat 37g — Kit Kat x10 — https://world.openfoodfacts.org/product/7613035366749
+- Cadbury Dairy Milk Silk 60g — Silk Ganache — https://world.openfoodfacts.org/product/7622202290756
+- Saffola Oats 400g — Saffola Masala Oats - Classic Masala — https://world.openfoodfacts.org/product/8901088068734
+- Amul Milk 500ml — Amul, Amul taaza / Amul Taaza Milky Milk — https://world.openfoodfacts.org/product/8901262260121
+- Amul Cheese Slices 200g — Amul / Cheese slices — https://world.openfoodfacts.org/product/8901262020015
+- Britannia White Bread 400g — Britannia / Multi Grain Bread — https://world.openfoodfacts.org/product/8901063338623
+- Coca-Cola 750ml — Coca-Cola / Coca cola Soft Drink 750ml — https://world.openfoodfacts.org/product/3948764012273
+- Pepsi 750ml — The Coca-Cola Company / Pepsi Drink 750ml — https://world.openfoodfacts.org/product/8902080104055
+- Sprite 750ml — Coca-Cola / Sprite 750ml — https://world.openfoodfacts.org/product/8901764032271
+- Maaza Mango Drink 600ml — Coca-Cola, Maaza / Maaza Refresh Mango Drink — https://world.openfoodfacts.org/product/8901764175022
+- Real Fruit Power Mixed Fruit 1L —  / Real fruit power mixed fruit 1ktr tpk — https://world.openfoodfacts.org/product/8901888040350
+- Lays Classic Salted 52g — Lay's / Lays Classics Salted 20rs — https://world.openfoodfacts.org/product/8901491101837
+- Kurkure Masala Munch 90g — Kurkure, PepsiCo / Kurkure Masala Munch — https://world.openfoodfacts.org/product/8901491361026
+- Bingo Mad Angles 72g — Bingo, ITC Limited / Bingo! Mad Angles Achaari Masti — https://world.openfoodfacts.org/product/8901725013684
+- Haldiram's Aloo Bhujia 200g — Haldiram's / Aloo Bhujia Sev — https://world.openfoodfacts.org/product/8904004400731
+- Pringles Original 107g — Pringles / Pringles Original — https://world.openfoodfacts.org/product/5053990156009
+- Kellogg's Corn Flakes 475g — KELLOGG ESPAÑA S.L. / Kelloggs corn flakes the original — https://world.openfoodfacts.org/product/8410188012092
+- Quaker Oats 1kg — Quaker Oats / Quaker	Quick 1-Minute Oats — https://world.openfoodfacts.org/product/0030000012000

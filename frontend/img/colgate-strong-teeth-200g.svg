@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#fae1e1"/><stop offset="1" stop-color="#f1f5f9"/></radialGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>
+<linearGradient id="side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".25" stop-color="#000" stop-opacity="0"/><stop offset=".75" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>
+<filter id="blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+<pattern id="crimp" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#000" fill-opacity=".0"/><rect width="3" height="8" fill="#000" fill-opacity=".16"/></pattern>
+</defs>
+<rect width="400" height="400" fill="url(#bg)"/>
+<circle cx="330" cy="70" r="90" fill="#dc2626" fill-opacity=".07"/><circle cx="60" cy="340" r="70" fill="#dc2626" fill-opacity=".06"/>
+<ellipse cx="200" cy="356" rx="115" ry="13" fill="#0f172a" fill-opacity=".28" filter="url(#blur)"/>
+<path d="M118 92 H282 L252 304 H148 Z" fill="#f8fafc"/><path d="M118 92 H282 L270 178 H130 Z" fill="#dc2626"/><path d="M130 178 H270 L262 232 H138 Z" fill="#2563eb" fill-opacity=".9"/><path d="M118 92 H282 L252 304 H148 Z" fill="url(#side)"/><rect x="116" y="66" width="168" height="26" rx="4" fill="#b01e1e"/><rect x="116" y="66" width="168" height="26" fill="url(#crimp)"/><rect x="156" y="304" width="88" height="40" rx="10" fill="#235edf"/><text x="200" y="146" text-anchor="middle" font-family="Poppins,Segoe UI,Arial,sans-serif" font-weight="800" font-size="29" fill="#fff">Colgate</text><text x="200" y="212" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="700" font-size="15" fill="#fff">Strong Teeth</text><text x="200" y="262" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="700" font-size="14" fill="#64748b">200 g</text><path d="M118 92 H282 L252 304 H148 Z" fill="url(#shine)"/>
+</svg>
